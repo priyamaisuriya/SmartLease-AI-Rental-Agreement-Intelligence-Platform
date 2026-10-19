@@ -7,6 +7,7 @@ import {
   IndianRupee,
   MapPin,
   User,
+  MessageSquare,
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
@@ -571,15 +572,23 @@ const PropertyDetails = () => {
 
           </div>
 
-          {/* Tenant Details */}
+          {/* Tenant Details & Chat */}
           {activeRental.tenant?._id && (
-            <div className="mt-5 pt-5 border-t border-border">
+            <div className="mt-5 pt-5 border-t border-border flex items-center justify-between gap-4">
 
               <Link
                 to={`/landlord/tenants/${activeRental.tenant._id}`}
                 className="text-sm font-medium text-lease-600 hover:text-lease-700"
               >
                 View Tenant Details →
+              </Link>
+
+              <Link
+                to={`/landlord/messages?recipient=${activeRental.tenant._id}&property=${property._id}&rental=${activeRental._id}`}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-paper border border-border hover:border-gold rounded-lg text-xs font-semibold text-ink transition-colors"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-gold" />
+                Chat with Tenant
               </Link>
 
             </div>

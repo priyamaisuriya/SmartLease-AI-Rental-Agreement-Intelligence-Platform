@@ -18,7 +18,7 @@ const NotificationSchema = new mongoose.Schema(
         },
         type: {
             type: String,
-            enum: ['rental_request', 'rental_update', 'agreement_update', 'payment_update', 'system', 'reminder'],
+            enum: ['rental_request', 'rental_update', 'agreement_update', 'payment_update', 'system', 'reminder', 'chat_message'],
             default: 'system',
         },
         isRead: {
@@ -30,7 +30,7 @@ const NotificationSchema = new mongoose.Schema(
         },
         relatedEntityModel: {
             type: String,
-            enum: ['Rental', 'Agreement', 'Payment', 'Property', 'RentReminder'],
+            enum: ['Rental', 'Agreement', 'Payment', 'Property', 'RentReminder', 'Conversation', 'ChatMessage'],
         },
         relatedEntityId: {
             type: mongoose.Schema.Types.ObjectId,

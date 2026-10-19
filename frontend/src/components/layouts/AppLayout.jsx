@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import api from '../../services/api';
 import {
   LayoutDashboard,
   Search,
@@ -33,6 +34,12 @@ const NAV_ITEMS = [
     id: '/rentals',
     label: 'My Rentals',
     icon: Home,
+    section: 'Find & Rent',
+  },
+  {
+    id: '/messages',
+    label: 'Landlord Chat',
+    icon: MessageSquare,
     section: 'Find & Rent',
   },
   {
@@ -108,17 +115,39 @@ const AppLayout = () => {
 
   const location = useLocation();
   const { user, logout } = useAuth();
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  useEffect(() => {
+    const fetchUnread = async () => {
+      try {
+        const res = await api.get('/chat/unread-count');
+        setUnreadChatCount(res.data?.unreadCount || 0);
+      } catch (e) {
+        // silently ignore error
+      }
+    };
+    fetchUnread();
+    const timer = setInterval(fetchUnread, 8000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const navItemsWithBadge = NAV_ITEMS.map((item) => {
+    if (item.id === '/messages' && unreadChatCount > 0) {
+      return { ...item, badge: unreadChatCount > 9 ? '9+' : String(unreadChatCount) };
+    }
+    return item;
+  });
 
   const sections = Array.from(
-    new Set(NAV_ITEMS.map((item) => item.section))
+    new Set(navItemsWithBadge.map((item) => item.section))
   );
 
   const currentItem =
-    NAV_ITEMS.find(
+    navItemsWithBadge.find(
       (item) =>
         location.pathname === item.id ||
         location.pathname.startsWith(item.id + '/')
-    ) || NAV_ITEMS[0];
+    ) || navItemsWithBadge[0];
 
   const handleLogout = () => {
     logout();
@@ -168,7 +197,7 @@ const AppLayout = () => {
               </div>
 
               <div className="space-y-[2px]">
-                {NAV_ITEMS
+                {navItemsWithBadge
                   .filter((item) => item.section === section)
                   .map((item) => (
                     <NavLink
@@ -281,7 +310,7 @@ const AppLayout = () => {
 
               <div className="space-y-[2px]">
 
-                {NAV_ITEMS
+                {navItemsWithBadge
                   .filter((item) => item.section === section)
                   .map((item) => (
                     <NavLink

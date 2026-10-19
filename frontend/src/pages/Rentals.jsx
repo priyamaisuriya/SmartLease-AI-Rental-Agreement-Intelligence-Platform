@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Home } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Home, MessageSquare } from 'lucide-react';
 import api from '../services/api';
 
 const Rentals = () => {
+  const navigate = useNavigate();
   const [rentals, setRentals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -408,15 +409,19 @@ const Rentals = () => {
                         )}
 
                         <button
-                          onClick={() =>
-                            alert(
-                              `Opening chat with ${landlord.name || 'landlord'
-                              }`
-                            )
-                          }
-                          className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper"
+                          onClick={() => {
+                            if (landlord?._id) {
+                              navigate(
+                                `/messages?recipient=${landlord._id}&property=${property._id}&rental=${r._id}`
+                              );
+                            } else {
+                              navigate('/messages');
+                            }
+                          }}
+                          className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper hover:border-gold transition-colors"
                         >
-                          Contact Landlord
+                          <MessageSquare className="w-3.5 h-3.5 text-gold" />
+                          <span>Chat with Landlord</span>
                         </button>
 
                       </div>

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LayoutDashboard, Building, Home, Users, ClipboardList, FileText, BrainCircuit, MessageSquare, Bell, Calendar, BarChart3, User, Settings, LogOut, Menu, X, PlusCircle, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 
 const NAV_ITEMS = [
   { id: '/landlord', label: 'Dashboard', icon: LayoutDashboard, section: 'Main' },
@@ -13,6 +14,7 @@ const NAV_ITEMS = [
   { id: '/landlord/chat', label: 'AI Chat', icon: MessageSquare, section: 'Agreements & AI' },
   // { id: '/landlord/reminders', label: 'Reminders', icon: Calendar, section: 'Agreements & AI' },
   { id: '/landlord/reports', label: 'Reports', icon: BarChart3, section: 'Agreements & AI' },
+  { id: '/landlord/messages', label: 'Tenant Chat', icon: MessageSquare, section: 'Communication' },
   { id: '/landlord/notifications', label: 'Notifications', icon: Bell,  section: 'Communication' }, // badge: '1'
   { id: '/landlord/feedback', label: 'Feedback', icon: MessageSquare, section: 'Communication' },
   { id: '/landlord/profile', label: 'Profile', icon: User, section: 'Account' },
@@ -39,8 +41,36 @@ const LandlordLayout = () => {
     }
   ]);
   const location = useLocation();
-
   const { user, logout } = useAuth();
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  useEffect(() => {
+    const fetchUnread = async () => {
+      try {
+        const res = await api.get('/chat/unread-count');
+        setUnreadChatCount(res.data?.unreadCount || 0);
+      } catch (e) {
+        // silently ignore error
+      }
+    };
+    fetchUnread();
+    const timer = setInterval(fetchUnread, 8000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const navItemsWithBadge = NAV_ITEMS.map((item) => {
+    if (item.id === '/landlord/messages' && unreadChatCount > 0) {
+      return { ...item, badge: unreadChatCount > 9 ? '9+' : String(unreadChatCount) };
+    }
+    return item;
+  });
+
+  // Group nav items by section for the sidebar
+  const sections = Array.from(new Set(navItemsWithBadge.map(item => item.section)));
+
+  const currentItem = navItemsWithBadge.find(item => location.pathname === item.id || location.pathname.startsWith(item.id + '/')) || navItemsWithBadge[0];
+  const pageTitle = currentItem.label;
+  const eyebrow = currentItem.section;
 
   const getInitial = () => {
     if (user?.name) {
@@ -51,13 +81,6 @@ const LandlordLayout = () => {
     }
     return 'LL';
   };
-
-  // Group nav items by section for the sidebar
-  const sections = Array.from(new Set(NAV_ITEMS.map(item => item.section)));
-
-  const currentItem = NAV_ITEMS.find(item => location.pathname === item.id || location.pathname.startsWith(item.id + '/')) || NAV_ITEMS[0];
-  const pageTitle = currentItem.label;
-  const eyebrow = currentItem.section;
 
   const handleLogout = () => {
     logout();
@@ -85,7 +108,7 @@ const LandlordLayout = () => {
                 {section}
               </div>
               <div className="space-y-[2px]">
-                {NAV_ITEMS.filter(item => item.section === section).map(item => (
+                {navItemsWithBadge.filter(item => item.section === section).map(item => (
                   <NavLink key={item.id} to={item.id} end={item.id === '/landlord'} className={({ isActive }) => `flex items-center gap-[11px] px-3 py-[9px] rounded-[4px] text-[13.5px] font-medium transition-colors w-full ${isActive ? 'bg-gold/12 text-gold-soft font-semibold' : 'text-ink-faint hover:bg-white/5 hover:text-[#EDEBE3]'}`}>
                     <item.icon className="w-4 h-4 shrink-0" strokeWidth={1.6} />
                     {item.label}
@@ -142,7 +165,7 @@ const LandlordLayout = () => {
                 {section}
               </div>
               <div className="space-y-[2px]">
-                {NAV_ITEMS.filter(item => item.section === section).map(item => (
+                {navItemsWithBadge.filter(item => item.section === section).map(item => (
                   <NavLink key={item.id} to={item.id} end={item.id === '/landlord'} onClick={() => setMobileMenuOpen(false)} className={({ isActive }) => `flex items-center gap-[11px] px-3 py-[9px] rounded-[4px] text-[13.5px] font-medium transition-colors w-full ${isActive ? 'bg-gold/12 text-gold-soft font-semibold' : 'text-ink-faint hover:bg-white/5 hover:text-[#EDEBE3]'}`}>
                     <item.icon className="w-4 h-4 shrink-0" strokeWidth={1.6} />
                     {item.label}

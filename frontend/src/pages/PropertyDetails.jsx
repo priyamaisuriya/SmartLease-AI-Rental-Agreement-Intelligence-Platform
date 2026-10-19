@@ -20,7 +20,8 @@ import {
   Loader2,
   FileText,
   Mail,
-  Download
+  Download,
+  MessageSquare
 } from 'lucide-react';
 
 import api from '../services/api';
@@ -1516,6 +1517,19 @@ const PropertyDetails = () => {
                 </div>
 
               </div>
+
+              {property.landlord?._id && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigate(`/messages?recipient=${property.landlord._id}&property=${property._id}`);
+                  }}
+                  className="mt-5 w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-ink-dark to-[#101a2e] text-white rounded-xl text-sm font-medium hover:opacity-95 shadow-sm transition-all"
+                >
+                  <MessageSquare className="w-4 h-4 text-gold" />
+                  <span>Chat with Landlord</span>
+                </button>
+              )}
 
             </div>
 

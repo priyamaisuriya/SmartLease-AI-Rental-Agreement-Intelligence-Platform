@@ -86,6 +86,9 @@ const feedbackRoutes =
 const notificationRoutes =
   require('./routes/notificationRoutes');
 
+const chatRoutes =
+  require('./routes/chatRoutes');
+
 
 // ============================================================
 // MIDDLEWARE
@@ -213,6 +216,11 @@ app.use(
 app.use(
   '/api/rent-reminders',
   rentReminderRoutes
+);
+
+app.use(
+  '/api/chat',
+  chatRoutes
 );
 
 

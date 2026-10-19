@@ -12,7 +12,8 @@ import {
   CheckCircle,
   Ban,
   RefreshCw,
-  Loader2
+  Loader2,
+  MessageSquare
 } from 'lucide-react';
 
 import { useNavigate } from 'react-router-dom';
@@ -793,6 +794,22 @@ const RentalRequests = () => {
               />
 
             </button>
+
+
+            {/* CHAT WITH TENANT */}
+            {getTenant(row)?._id && (
+              <button
+                onClick={() => {
+                  const tenantId = getTenant(row)._id;
+                  const propId = getProperty(row)?._id;
+                  navigate(`/landlord/messages?recipient=${tenantId}&property=${propId || ''}&rental=${row._id}`);
+                }}
+                className="p-1 text-text-muted hover:text-gold-soft transition-colors"
+                title="Chat with Tenant"
+              >
+                <MessageSquare className="w-4 h-4" />
+              </button>
+            )}
 
 
           </div>

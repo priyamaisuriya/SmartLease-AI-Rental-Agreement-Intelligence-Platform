@@ -7,6 +7,7 @@ import {
   Phone,
   Mail,
   X,
+  MessageSquare,
 } from 'lucide-react';
 
 import DataTable from '../../components/admin/DataTable';
@@ -359,6 +360,17 @@ const Tenants = () => {
                 <Eye className="w-4 h-4" />
               </button>
             )}
+
+            {/* CHAT */}
+            {tenantId ? (
+              <Link
+                to={`/landlord/messages?recipient=${tenantId}&property=${getProperty(row)?._id || ''}`}
+                className="p-1 text-text-muted hover:text-gold-soft transition-colors"
+                title="Chat with Tenant"
+              >
+                <MessageSquare className="w-4 h-4" />
+              </Link>
+            ) : null}
 
             {/* CALL */}
             {phone ? (

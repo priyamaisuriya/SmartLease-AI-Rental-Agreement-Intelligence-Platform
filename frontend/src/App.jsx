@@ -33,6 +33,7 @@ import Rentals from './pages/Rentals';
 import Agreements from './pages/Agreements';
 import Analysis from './pages/Analysis';
 import Chat from './pages/Chat';
+import Messages from './pages/Messages';
 import Reminders from './pages/Reminders';
 import Notifications from './pages/Notifications';
 import Reports from './pages/Reports';
@@ -74,6 +75,7 @@ import LandlordAgreements from './pages/landlord/Agreements';
 import LandlordAgreementUpload from './pages/landlord/Upload';
 import AgreementAnalysis from './pages/landlord/AgreementAnalysis';
 import AiChat from './pages/landlord/AiChat';
+import LandlordMessages from './pages/landlord/Messages';
 import LandlordReminders from './pages/landlord/Reminders';
 import LandlordReports from './pages/landlord/Reports';
 import LandlordNotifications from './pages/landlord/Notifications';
@@ -160,6 +162,8 @@ function App() {
               path="/chat/:agreementId"
               element={<Chat />}
             />
+
+            <Route path="/messages" element={<Messages />} />
 
             <Route path="/reminders" element={<Reminders />} />
 
@@ -395,6 +399,11 @@ function App() {
             <Route
               path="chat/:agreementId"
               element={<AiChat />}
+            />
+
+            <Route
+              path="messages"
+              element={<LandlordMessages />}
             />
 
 

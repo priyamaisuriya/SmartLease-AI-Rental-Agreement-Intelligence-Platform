@@ -9,6 +9,7 @@ import {
   Building,
   AlertCircle,
   Download,
+  MessageSquare,
 } from 'lucide-react';
 
 import StatusBadge from '../../components/admin/StatusBadge';
@@ -587,6 +588,15 @@ const TenantDetails = () => {
                   Email
                 </button>
               )}
+
+              <Link
+                to={`/landlord/messages?recipient=${id}&property=${propertyId || ''}`}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-ink-dark to-[#101a2e] text-white rounded-lg text-sm font-medium hover:opacity-90 transition-colors shadow-2xs"
+                title="Chat with Tenant"
+              >
+                <MessageSquare className="w-4 h-4 text-gold" />
+                Chat
+              </Link>
 
             </div>
           </div>
