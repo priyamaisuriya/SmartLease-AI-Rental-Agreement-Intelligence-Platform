@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
@@ -40,8 +40,26 @@ const Profile = () => {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const fileInputRef = useRef(null);
+
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [pwForm, setPwForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwMessage, setPwMessage] = useState('');
+  const [pwError, setPwError] = useState('');
+
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     if (user) {
@@ -127,8 +145,151 @@ const Profile = () => {
       .join('');
   };
 
+  const profileImageUrl = user?.profileImage
+    ? user.profileImage.startsWith('http')
+      ? user.profileImage
+      : `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${user.profileImage}`
+    : '';
+
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setError('Please select a valid image file.');
+      setMessage('');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Image size must be 5 MB or less.');
+      setMessage('');
+      return;
+    }
+
+    try {
+      setUploadingPhoto(true);
+      setError('');
+      setMessage('');
+
+      const uploadData = new FormData();
+      uploadData.append('profileImage', file);
+
+      await api.post(`/users/${user._id}/avatar`, uploadData);
+      setImgError(false);
+      await refreshUser();
+
+      setMessage('Profile photo updated successfully.');
+    } catch (err) {
+      console.error('Profile photo upload error:', err);
+      setError(
+        err.response?.data?.message ||
+        'Failed to update profile photo. Please try again.'
+      );
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
   const handleLogout = () => {
     logout();
+  };
+
+  const handleToggleDeleteConfirm = () => {
+    setShowDeleteConfirm((prev) => !prev);
+    setDeletePassword('');
+    setDeleteError('');
+  };
+
+  const handleDeleteAccount = async (e) => {
+    e.preventDefault();
+    setDeleteError('');
+
+    if (!deletePassword) {
+      setDeleteError('Please enter your password to confirm.');
+      return;
+    }
+
+    try {
+      setDeletingAccount(true);
+      await api.delete('/auth/delete-account', {
+        data: { password: deletePassword },
+      });
+
+      logout();
+    } catch (err) {
+      setDeleteError(
+        err.response?.data?.message ||
+        'Failed to delete account. Please try again.'
+      );
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
+  const handleTogglePasswordForm = () => {
+    setShowPasswordForm((prev) => !prev);
+    setPwError('');
+    setPwMessage('');
+    setPwForm({
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    });
+  };
+
+  const handlePasswordInput = (e) => {
+    const { name, value } = e.target;
+    setPwForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPwError('');
+    setPwMessage('');
+
+    if (!pwForm.currentPassword || !pwForm.newPassword || !pwForm.confirmPassword) {
+      setPwError('Please fill in all password fields.');
+      return;
+    }
+
+    if (pwForm.newPassword.length < 8) {
+      setPwError('New password must be at least 8 characters long.');
+      return;
+    }
+
+    if (pwForm.newPassword !== pwForm.confirmPassword) {
+      setPwError('New password and confirmation do not match.');
+      return;
+    }
+
+    try {
+      setPwSaving(true);
+      const res = await api.put('/auth/change-password', {
+        currentPassword: pwForm.currentPassword,
+        newPassword: pwForm.newPassword,
+      });
+
+      setPwMessage(res.data?.message || 'Password changed successfully.');
+      setPwForm({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: '',
+      });
+      setShowPasswordForm(false);
+    } catch (err) {
+      setPwError(
+        err.response?.data?.message ||
+        'Failed to change password. Please try again.'
+      );
+    } finally {
+      setPwSaving(false);
+    }
   };
 
   if (loading) {
@@ -175,17 +336,34 @@ const Profile = () => {
             </p>
 
             <div className="mt-5 flex items-center gap-4">
-              <span className="grid h-16 w-16 place-items-center rounded-full bg-signal-100 font-display text-lg font-semibold text-signal-600">
-                {getInitials()}
-              </span>
+              {profileImageUrl && !imgError ? (
+                <img
+                  src={profileImageUrl}
+                  alt={formData.name || user?.name || 'Profile'}
+                  onError={() => setImgError(true)}
+                  className="h-16 w-16 rounded-full border border-border object-cover"
+                />
+              ) : (
+                <span className="grid h-16 w-16 place-items-center rounded-full bg-signal-100 font-display text-lg font-semibold text-signal-600">
+                  {getInitials()}
+                </span>
+              )}
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoChange}
+                className="hidden"
+              />
 
               <button
                 type="button"
-                disabled
-                className="cursor-not-allowed rounded-lg border border-border px-3 py-2 text-xs font-medium text-text-muted opacity-60"
-                title="Profile photo upload will be connected separately"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingPhoto}
+                className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Change photo
+                {uploadingPhoto ? 'Uploading...' : 'Change photo'}
               </button>
             </div>
 
@@ -261,44 +439,105 @@ const Profile = () => {
               Account security
             </p>
 
-            <div className="mt-4 flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <p className="text-sm font-medium text-ink">
-                  Password
-                </p>
+            {pwMessage && (
+              <div className="mt-4 rounded-lg border border-good-500/20 bg-good-50 px-4 py-3 text-sm text-good-600">
+                {pwMessage}
+              </div>
+            )}
 
-                <p className="text-xs text-text-faint">
-                  Password management is not available yet.
-                </p>
+            {pwError && !showPasswordForm && (
+              <div className="mt-4 rounded-lg border border-bad-500/20 bg-bad-50 px-4 py-3 text-sm text-bad-600">
+                {pwError}
+              </div>
+            )}
+
+            <div className="mt-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-ink">
+                    Password
+                  </p>
+
+                  <p className="text-xs text-text-faint">
+                    Update your password to keep your account secure.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleTogglePasswordForm}
+                  className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper"
+                >
+                  {showPasswordForm ? 'Cancel' : 'Change password'}
+                </button>
               </div>
 
-              <button
-                type="button"
-                disabled
-                className="cursor-not-allowed rounded-lg border border-border px-3 py-2 text-xs font-medium text-text-muted opacity-60"
-              >
-                Change password
-              </button>
-            </div>
+              {showPasswordForm && (
+                <form onSubmit={handleChangePassword} className="mt-4 space-y-3 border-t border-border pt-4">
+                  {pwError && (
+                    <div className="rounded-lg border border-bad-500/20 bg-bad-50 px-3 py-2 text-xs text-bad-600">
+                      {pwError}
+                    </div>
+                  )}
 
-            <div className="mt-4 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-ink">
-                  Login sessions
-                </p>
+                  <div>
+                    <label className="text-xs font-medium text-text-muted">
+                      Current password
+                    </label>
+                    <input
+                      type="password"
+                      name="currentPassword"
+                      autoComplete="current-password"
+                      value={pwForm.currentPassword}
+                      onChange={handlePasswordInput}
+                      placeholder="Enter current password"
+                      className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-lease-500/20"
+                    />
+                  </div>
 
-                <p className="text-xs text-text-faint">
-                  Session management is not available yet.
-                </p>
-              </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="text-xs font-medium text-text-muted">
+                        New password (min. 8 characters)
+                      </label>
+                      <input
+                        type="password"
+                        name="newPassword"
+                        autoComplete="new-password"
+                        value={pwForm.newPassword}
+                        onChange={handlePasswordInput}
+                        placeholder="Enter new password"
+                        className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-lease-500/20"
+                      />
+                    </div>
 
-              <button
-                type="button"
-                disabled
-                className="cursor-not-allowed rounded-lg border border-border px-3 py-2 text-xs font-medium text-text-muted opacity-60"
-              >
-                Manage
-              </button>
+                    <div>
+                      <label className="text-xs font-medium text-text-muted">
+                        Confirm new password
+                      </label>
+                      <input
+                        type="password"
+                        name="confirmPassword"
+                        autoComplete="new-password"
+                        value={pwForm.confirmPassword}
+                        onChange={handlePasswordInput}
+                        placeholder="Confirm new password"
+                        className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-lease-500/20"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="submit"
+                      disabled={pwSaving}
+                      className="rounded-lg bg-lease-600 px-4 py-2 text-xs font-medium text-white hover:bg-lease-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {pwSaving ? 'Updating...' : 'Update password'}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
 
@@ -363,12 +602,53 @@ const Profile = () => {
 
           <button
             type="button"
-            disabled
-            className="mt-3 w-full cursor-not-allowed rounded-lg border border-bad-500/20 bg-bad-50 px-4 py-2.5 text-left text-sm font-medium text-bad-600 opacity-60"
-            title="Delete account is not connected yet"
+            onClick={handleToggleDeleteConfirm}
+            className="mt-3 w-full rounded-lg border border-bad-500/20 bg-bad-50 px-4 py-2.5 text-left text-sm font-medium text-bad-600 hover:bg-bad-500/10"
           >
             Delete account
           </button>
+
+          {showDeleteConfirm && (
+            <form onSubmit={handleDeleteAccount} className="mt-4 space-y-3 border-t border-border pt-4">
+              <p className="text-xs text-text-muted">
+                This will deactivate your account and log you out. Enter your password to confirm.
+              </p>
+
+              {deleteError && (
+                <div className="rounded-lg border border-bad-500/20 bg-bad-50 px-3 py-2 text-xs text-bad-600">
+                  {deleteError}
+                </div>
+              )}
+
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="Enter your password"
+                className="w-full rounded-lg border border-border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-bad-500/20"
+              />
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={deletingAccount}
+                  className="rounded-lg bg-bad-600 px-3 py-2 text-xs font-medium text-white hover:bg-bad-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {deletingAccount ? 'Deleting...' : 'Confirm delete'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleToggleDeleteConfirm}
+                  disabled={deletingAccount}
+                  className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </div>

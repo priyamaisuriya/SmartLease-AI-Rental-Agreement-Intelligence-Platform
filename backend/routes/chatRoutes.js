@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
+const chatUpload = require('../middleware/chatUpload');
 
 const {
     getConversations,
@@ -30,8 +31,8 @@ router.get('/unread-count', getUnreadCount);
 // Get messages in a specific conversation
 router.get('/conversations/:id/messages', getConversationMessages);
 
-// Send message to a conversation
-router.post('/conversations/:id/messages', sendMessage);
+// Send message to a conversation (supports optional file/photo upload)
+router.post('/conversations/:id/messages', chatUpload.single('attachment'), sendMessage);
 
 // Mark conversation as read
 router.patch('/conversations/:id/read', markConversationAsRead);

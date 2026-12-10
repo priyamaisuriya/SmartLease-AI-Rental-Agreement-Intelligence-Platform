@@ -433,14 +433,17 @@ const sendMessage = async (req, res) => {
     try {
         const currentUserId = req.user.id;
         const { id } = req.params;
-        const { text } = req.body;
+        const rawText = req.body?.text;
+        const file = req.file;
 
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({ message: 'Invalid conversation ID' });
         }
 
-        if (!text || typeof text !== 'string' || !text.trim()) {
-            return res.status(400).json({ message: 'Message text cannot be empty' });
+        const trimmed = typeof rawText === 'string' ? rawText.trim() : '';
+
+        if (!trimmed && !file) {
+            return res.status(400).json({ message: 'Message text or attachment is required' });
         }
 
         const conversation = await Conversation.findById(id);
@@ -464,19 +467,36 @@ const sendMessage = async (req, res) => {
             return res.status(400).json({ message: 'Conversation has no other participant' });
         }
 
-        const trimmed = text.trim();
+        let attachment;
+        if (file) {
+            const isImage = file.mimetype.startsWith('image/');
+            attachment = {
+                url: `/uploads/chat/${file.filename}`,
+                originalName: file.originalname,
+                mimeType: file.mimetype,
+                size: file.size,
+                kind: isImage ? 'image' : 'file',
+            };
+        }
 
         const message = new ChatMessage({
             conversation: id,
             sender: currentUserId,
             recipient: recipientId,
             text: trimmed,
+            ...(attachment ? { attachment } : {}),
         });
 
         await message.save();
 
+        const previewText = trimmed
+            ? trimmed
+            : attachment?.kind === 'image'
+                ? '📷 Photo'
+                : `📎 ${attachment?.originalName || 'Attachment'}`;
+
         // Update conversation state
-        conversation.lastMessage = trimmed;
+        conversation.lastMessage = previewText;
         conversation.lastMessageSender = currentUserId;
         conversation.lastMessageAt = new Date();
 
@@ -512,7 +532,7 @@ const sendMessage = async (req, res) => {
             await createNotification({
                 user: recipientId,
                 title: `New message from ${senderUser?.name || 'User'}`,
-                message: trimmed.length > 70 ? trimmed.substring(0, 67) + '...' : trimmed,
+                message: previewText.length > 70 ? previewText.substring(0, 67) + '...' : previewText,
                 type: 'chat_message',
                 link,
                 relatedEntityModel: 'Conversation',
