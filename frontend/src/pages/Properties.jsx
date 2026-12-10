@@ -743,6 +743,13 @@ const Properties = () => {
                               : 'Unavailable'}
                           </span>
 
+                          {/* Photo Count */}
+                          {property.images && property.images.length > 1 && (
+                            <span className="absolute top-[10px] right-[10px] bg-ink-dark/80 text-white font-sans text-[10.5px] font-semibold px-[8px] py-[3px] rounded-[20px] z-10">
+                              {property.images.length} Photos
+                            </span>
+                          )}
+
                           {/* Price */}
                           <span className="absolute bottom-[10px] right-[10px] bg-ink/90 text-paper-card font-serif text-[15px] font-medium px-[12px] py-[5px] rounded-[5px] z-10">
 

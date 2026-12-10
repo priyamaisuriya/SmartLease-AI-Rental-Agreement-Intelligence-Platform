@@ -1,4 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {
+  Camera,
+  CheckCircle2,
+  Loader2,
+  LogOut,
+  Mail,
+  Phone,
+  ShieldCheck,
+  Trash2,
+  User as UserIcon,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
@@ -37,6 +48,17 @@ const getPrefsFromUser = (userObj) => {
     agreementReminders: saved.agreementReminders ?? true,
     aiAnalysis: saved.aiAnalysis ?? false,
   };
+};
+
+const formatDate = (value) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
 };
 
 const Profile = () => {
@@ -83,14 +105,12 @@ const Profile = () => {
         email: user.email || '',
         phone: user.phone || '',
       });
-
       setLoading(false);
     }
   }, [user]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -98,14 +118,17 @@ const Profile = () => {
   };
 
   const handleSave = async () => {
-    if (!formData.name.trim()) {
-      setError('Name is required.');
+    const trimmedName = formData.name.trim();
+    const trimmedPhone = formData.phone.trim();
+
+    if (trimmedName.length < 2) {
+      setError('Name must be at least 2 characters long.');
       setMessage('');
       return;
     }
 
-    if (!formData.email.trim()) {
-      setError('Email is required.');
+    if (trimmedPhone && !/^\d{10}$/.test(trimmedPhone)) {
+      setError('Phone number must be exactly 10 digits.');
       setMessage('');
       return;
     }
@@ -116,20 +139,17 @@ const Profile = () => {
       setMessage('');
 
       await api.put(`/users/${user._id}`, {
-        name: formData.name.trim(),
-        email: formData.email.trim(),
-        phone: formData.phone.trim(),
+        name: trimmedName,
+        phone: trimmedPhone,
       });
 
       await refreshUser();
-
       setMessage('Profile updated successfully.');
     } catch (err) {
       console.error('Profile update error:', err);
-
       setError(
         err.response?.data?.message ||
-        'Failed to update profile. Please try again.'
+          'Failed to update profile. Please try again.'
       );
     } finally {
       setSaving(false);
@@ -166,7 +186,7 @@ const Profile = () => {
       setPrefOverrides(previous);
       setPrefError(
         err.response?.data?.message ||
-        'Failed to save notification preferences.'
+          'Failed to save notification preferences.'
       );
     } finally {
       setSavingPrefs(false);
@@ -175,7 +195,6 @@ const Profile = () => {
 
   const getInitials = () => {
     const name = formData.name || user?.name || 'User';
-
     return name
       .split(' ')
       .filter(Boolean)
@@ -225,15 +244,11 @@ const Profile = () => {
       console.error('Profile photo upload error:', err);
       setError(
         err.response?.data?.message ||
-        'Failed to update profile photo. Please try again.'
+          'Failed to update profile photo. Please try again.'
       );
     } finally {
       setUploadingPhoto(false);
     }
-  };
-
-  const handleLogout = () => {
-    logout();
   };
 
   const handleToggleDeleteConfirm = () => {
@@ -261,7 +276,7 @@ const Profile = () => {
     } catch (err) {
       setDeleteError(
         err.response?.data?.message ||
-        'Failed to delete account. Please try again.'
+          'Failed to delete account. Please try again.'
       );
     } finally {
       setDeletingAccount(false);
@@ -324,7 +339,7 @@ const Profile = () => {
     } catch (err) {
       setPwError(
         err.response?.data?.message ||
-        'Failed to change password. Please try again.'
+          'Failed to change password. Please try again.'
       );
     } finally {
       setPwSaving(false);
@@ -333,143 +348,196 @@ const Profile = () => {
 
   if (loading) {
     return (
-      <div className="fade-in">
+      <div className="fade-in max-w-5xl mx-auto">
         <div className="rounded-2xl border border-border bg-white p-8 text-center shadow-sm">
-          <p className="text-sm text-text-muted">
-            Loading profile...
-          </p>
+          <p className="text-sm text-text-muted">Loading profile...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="fade-in">
-      <h1 className="font-display text-2xl font-semibold text-ink">
-        Profile & settings
-      </h1>
-
-      <p className="mt-1 text-sm text-text-muted">
-        Manage your account details and preferences.
-      </p>
+    <div className="fade-in max-w-5xl mx-auto space-y-6 pb-8">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-ink">Profile & Settings</h1>
+        <p className="mt-1 text-sm text-text-muted">
+          Manage your account details, security, and notification preferences.
+        </p>
+      </div>
 
       {message && (
-        <div className="mt-4 rounded-lg border border-good-500/30 bg-good-50 px-4 py-3 text-sm text-good-700">
-          {message}
+        <div className="rounded-xl border border-good-500/30 bg-good-50 px-4 py-3 text-sm font-medium text-good-700 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{message}</span>
         </div>
       )}
 
       {error && (
-        <div className="mt-4 rounded-lg border border-risk-red/30 bg-risk-red-bg px-4 py-3 text-sm text-risk-red">
+        <div className="rounded-xl border border-risk-red/30 bg-risk-red-bg px-4 py-3 text-sm font-medium text-risk-red">
           {error}
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      {/* Header Overview Card */}
+      <div className="rounded-2xl border border-border bg-white shadow-sm overflow-hidden">
+        <div className="h-24 sm:h-28 bg-gradient-to-r from-ink-dark via-ink to-lease-700" />
+        <div className="px-6 pb-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 -mt-12">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-4 min-w-0">
+              <div className="relative shrink-0 self-start">
+                {profileImageUrl && !imgError ? (
+                  <img
+                    src={profileImageUrl}
+                    alt={formData.name || user?.name || 'Profile'}
+                    onError={() => setImgError(true)}
+                    className="h-24 w-24 rounded-full border-4 border-white bg-paper object-cover shadow-md"
+                  />
+                ) : (
+                  <div className="grid h-24 w-24 place-items-center rounded-full border-4 border-white bg-paper-card font-display text-2xl font-bold text-ink shadow-md">
+                    {getInitials()}
+                  </div>
+                )}
 
-          {/* Personal Information */}
-          <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
-            <p className="font-display text-base font-semibold text-ink">
-              Personal information
-            </p>
-
-            <div className="mt-5 flex items-center gap-4">
-              {profileImageUrl && !imgError ? (
-                <img
-                  src={profileImageUrl}
-                  alt={formData.name || user?.name || 'Profile'}
-                  onError={() => setImgError(true)}
-                  className="h-16 w-16 rounded-full border border-border object-cover"
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  className="hidden"
                 />
-              ) : (
-                <span className="grid h-16 w-16 place-items-center rounded-full bg-gold/15 font-display text-lg font-semibold text-gold-deep">
-                  {getInitials()}
-                </span>
-              )}
 
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handlePhotoChange}
-                className="hidden"
-              />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingPhoto}
+                  title="Change profile photo"
+                  className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-ink text-paper border-2 border-white flex items-center justify-center shadow hover:bg-ink-dark transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  {uploadingPhoto ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Camera className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
 
+              <div className="min-w-0 pt-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-xl font-bold text-ink truncate">
+                    {user?.name || 'Tenant User'}
+                  </h2>
+                  <span className="text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full bg-lease-50 text-lease-700 border border-lease-200">
+                    {user?.role || 'tenant'}
+                  </span>
+                  {user?.emailVerified && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-good-50 text-good-700">
+                      <ShieldCheck className="w-3 h-3" />
+                      Verified
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <Mail className="w-3.5 h-3.5 shrink-0" />
+                    {user?.email}
+                  </span>
+                  {user?.phone && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 shrink-0" />
+                      {user.phone}
+                    </span>
+                  )}
+                  <span>Member since {formatDate(user?.createdAt)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadingPhoto}
-                className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-paper px-3.5 py-2 text-xs font-medium text-ink hover:bg-paper-card disabled:opacity-60 cursor-pointer whitespace-nowrap"
               >
+                <Camera className="w-3.5 h-3.5" />
                 {uploadingPhoto ? 'Uploading...' : 'Change photo'}
               </button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          {/* Personal Information */}
+          <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-display text-base font-semibold text-ink">
+                  Personal information
+                </p>
+                <p className="text-xs text-text-muted mt-0.5">
+                  Update your contact details visible on agreements and messages.
+                </p>
+              </div>
+            </div>
 
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-
               <div>
-                <label className="text-xs font-medium text-text-muted">
-                  Full name
-                </label>
-
+                <label className="text-xs font-medium text-text-muted">Full name</label>
                 <input
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  className="mt-1.5 w-full rounded-lg border border-border px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-lease-500/20"
+                  className="mt-1.5 w-full rounded-lg border border-border bg-paper px-3 py-2.5 text-sm text-ink focus:outline-none focus:border-lease-500 focus:ring-1 focus:ring-lease-500"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-text-muted">
-                  Email
-                </label>
-
+                <label className="text-xs font-medium text-text-muted">Email</label>
                 <input
                   name="email"
                   type="email"
                   value={formData.email}
-                  onChange={handleChange}
-                  className="mt-1.5 w-full rounded-lg border border-border px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-lease-500/20"
+                  disabled
+                  className="mt-1.5 w-full rounded-lg border border-border bg-paper-card px-3 py-2.5 text-sm text-text-muted cursor-not-allowed"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-medium text-text-muted">
-                  Phone
+                  Phone number (10 digits)
                 </label>
-
                 <input
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  placeholder="Enter phone number"
-                  className="mt-1.5 w-full rounded-lg border border-border px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-lease-500/20"
+                  placeholder="Enter 10-digit phone number"
+                  className="mt-1.5 w-full rounded-lg border border-border bg-paper px-3 py-2.5 text-sm text-ink focus:outline-none focus:border-lease-500 focus:ring-1 focus:ring-lease-500"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-text-muted">
-                  Role
-                </label>
-
+                <label className="text-xs font-medium text-text-muted">Role</label>
                 <input
                   value={user?.role || 'tenant'}
                   disabled
-                  className="mt-1.5 w-full rounded-lg border border-border bg-paper px-3 py-2.5 text-sm capitalize text-text-muted focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-border bg-paper-card px-3 py-2.5 text-sm capitalize text-text-muted cursor-not-allowed"
                 />
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={saving}
-              className="mt-5 rounded-lg bg-lease-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-lease-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {saving ? 'Saving...' : 'Save changes'}
-            </button>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-lg bg-lease-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-lease-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer whitespace-nowrap"
+              >
+                {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                {saving ? 'Saving...' : 'Save changes'}
+              </button>
+            </div>
           </div>
 
           {/* Account Security */}
@@ -491,13 +559,10 @@ const Profile = () => {
             )}
 
             <div className="mt-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-ink">
-                    Password
-                  </p>
-
-                  <p className="text-xs text-text-faint">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink">Password</p>
+                  <p className="text-xs text-text-muted mt-0.5">
                     Update your password to keep your account secure.
                   </p>
                 </div>
@@ -505,14 +570,17 @@ const Profile = () => {
                 <button
                   type="button"
                   onClick={handleTogglePasswordForm}
-                  className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper cursor-pointer"
+                  className="rounded-lg border border-border bg-paper px-3.5 py-2 text-xs font-medium text-ink hover:bg-paper-card cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   {showPasswordForm ? 'Cancel' : 'Change password'}
                 </button>
               </div>
 
               {showPasswordForm && (
-                <form onSubmit={handleChangePassword} className="mt-4 space-y-3 border-t border-border pt-4">
+                <form
+                  onSubmit={handleChangePassword}
+                  className="mt-4 space-y-3 border-t border-border pt-4"
+                >
                   {pwError && (
                     <div className="rounded-lg border border-risk-red/30 bg-risk-red-bg px-3 py-2 text-xs font-medium text-risk-red">
                       {pwError}
@@ -530,7 +598,7 @@ const Profile = () => {
                       value={pwForm.currentPassword}
                       onChange={handlePasswordInput}
                       placeholder="Enter current password"
-                      className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-lease-500/20"
+                      className="mt-1 w-full rounded-lg border border-border bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:border-lease-500"
                     />
                   </div>
 
@@ -546,7 +614,7 @@ const Profile = () => {
                         value={pwForm.newPassword}
                         onChange={handlePasswordInput}
                         placeholder="Enter new password"
-                        className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-lease-500/20"
+                        className="mt-1 w-full rounded-lg border border-border bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:border-lease-500"
                       />
                     </div>
 
@@ -561,16 +629,16 @@ const Profile = () => {
                         value={pwForm.confirmPassword}
                         onChange={handlePasswordInput}
                         placeholder="Confirm new password"
-                        className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-lease-500/20"
+                        className="mt-1 w-full rounded-lg border border-border bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:border-lease-500"
                       />
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       type="submit"
                       disabled={pwSaving}
-                      className="rounded-lg bg-lease-600 px-4 py-2 text-xs font-medium text-white hover:bg-lease-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="rounded-lg bg-lease-600 px-4 py-2 text-xs font-medium text-white hover:bg-lease-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer whitespace-nowrap"
                     >
                       {pwSaving ? 'Updating...' : 'Update password'}
                     </button>
@@ -582,7 +650,7 @@ const Profile = () => {
 
           {/* Notification Preferences */}
           <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-display text-base font-semibold text-ink">
                 Notification preferences
               </p>
@@ -591,7 +659,7 @@ const Profile = () => {
               )}
             </div>
 
-            <p className="mt-1 text-xs text-text-faint">
+            <p className="mt-1 text-xs text-text-muted">
               Saved to your account. Turning a preference off stops those alerts from being sent.
             </p>
 
@@ -615,14 +683,9 @@ const Profile = () => {
                     key={item.key}
                     className="flex items-center justify-between gap-4"
                   >
-                    <div>
-                      <p className="text-sm font-medium text-ink">
-                        {item.label}
-                      </p>
-
-                      <p className="text-xs text-text-faint">
-                        {item.desc}
-                      </p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-ink">{item.label}</p>
+                      <p className="text-xs text-text-muted">{item.desc}</p>
                     </div>
 
                     <button
@@ -630,14 +693,14 @@ const Profile = () => {
                       disabled={savingPrefs}
                       onClick={() => togglePref(item.key)}
                       aria-pressed={isOn}
-                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 cursor-pointer ${isOn
-                          ? 'bg-lease-600'
-                          : 'bg-border'
-                        }`}
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 cursor-pointer ${
+                        isOn ? 'bg-lease-600' : 'bg-border'
+                      }`}
                     >
                       <span
-                        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${isOn ? 'translate-x-4' : ''
-                          }`}
+                        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                          isOn ? 'translate-x-5' : ''
+                        }`}
                       />
                     </button>
                   </div>
@@ -647,30 +710,49 @@ const Profile = () => {
           </div>
         </div>
 
-        {/* Account */}
-        <div className="h-fit rounded-2xl border border-border bg-white p-6 shadow-sm">
-          <p className="font-display text-base font-semibold text-ink">
-            Account
-          </p>
+        {/* Account Sidebar Card */}
+        <div className="h-fit rounded-2xl border border-border bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center gap-2">
+            <UserIcon className="w-4 h-4 text-text-muted" />
+            <p className="font-display text-base font-semibold text-ink">Account</p>
+          </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="mt-4 w-full rounded-lg border border-border px-4 py-2.5 text-left text-sm font-medium text-ink hover:bg-paper cursor-pointer"
-          >
-            Log out
-          </button>
+          <div className="rounded-xl bg-paper p-3.5 border border-border text-xs space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-text-muted">Status</span>
+              <span className="font-semibold text-good-700">Active</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-text-muted">Last login</span>
+              <span className="font-medium text-ink">{formatDate(user?.lastLogin)}</span>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            onClick={handleToggleDeleteConfirm}
-            className="mt-3 w-full rounded-lg border border-risk-red/30 bg-risk-red-bg px-4 py-2.5 text-left text-sm font-medium text-risk-red hover:opacity-90 cursor-pointer"
-          >
-            Delete account
-          </button>
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={logout}
+              className="w-full inline-flex items-center gap-2 rounded-lg border border-border bg-paper px-4 py-2.5 text-sm font-medium text-ink hover:bg-paper-card cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 shrink-0 text-text-muted" />
+              <span>Log out</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleDeleteConfirm}
+              className="w-full inline-flex items-center gap-2 rounded-lg border border-risk-red/30 bg-risk-red-bg px-4 py-2.5 text-sm font-medium text-risk-red hover:opacity-90 cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4 shrink-0" />
+              <span>Delete account</span>
+            </button>
+          </div>
 
           {showDeleteConfirm && (
-            <form onSubmit={handleDeleteAccount} className="mt-4 space-y-3 border-t border-border pt-4">
+            <form
+              onSubmit={handleDeleteAccount}
+              className="space-y-3 border-t border-border pt-4"
+            >
               <p className="text-xs text-text-muted">
                 This will deactivate your account and log you out. Enter your password to confirm.
               </p>
@@ -687,14 +769,14 @@ const Profile = () => {
                 value={deletePassword}
                 onChange={(e) => setDeletePassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full rounded-lg border border-border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-risk-red/20"
+                className="w-full rounded-lg border border-border bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-risk-red/20"
               />
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="submit"
                   disabled={deletingAccount}
-                  className="rounded-lg bg-risk-red px-3 py-2 text-xs font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                  className="rounded-lg bg-risk-red px-3.5 py-2 text-xs font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer whitespace-nowrap"
                 >
                   {deletingAccount ? 'Deleting...' : 'Confirm delete'}
                 </button>
@@ -703,7 +785,7 @@ const Profile = () => {
                   type="button"
                   onClick={handleToggleDeleteConfirm}
                   disabled={deletingAccount}
-                  className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper"
+                  className="rounded-lg border border-border bg-paper px-3.5 py-2 text-xs font-medium text-ink hover:bg-paper-card cursor-pointer whitespace-nowrap"
                 >
                   Cancel
                 </button>

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 
 import api from '../services/api';
+import PropertyImageGallery from '../components/common/PropertyImageGallery';
 
 
 const PropertyDetails = () => {
@@ -1170,21 +1171,6 @@ const PropertyDetails = () => {
 
 
   // ============================================================
-  // IMAGE
-  // ============================================================
-
-  const imageUrl =
-    property.images &&
-      property.images.length > 0
-      ? property.images[0].startsWith(
-        'http'
-      )
-        ? property.images[0]
-        : `http://localhost:5000${property.images[0]}`
-      : null;
-
-
-  // ============================================================
   // PAGE
   // ============================================================
 
@@ -1211,39 +1197,15 @@ const PropertyDetails = () => {
         </button>
 
 
-        {/* PROPERTY IMAGE */}
+        {/* PROPERTY IMAGES */}
 
-        <div className="bg-white rounded-2xl overflow-hidden mb-8">
-
-          <div className="h-[380px] bg-gray-100 flex items-center justify-center">
-
-            {imageUrl ? (
-
-              <img
-                src={imageUrl}
-                alt={property.title}
-                className="w-full h-full object-cover"
-              />
-
-            ) : (
-
-              <div className="text-center text-ink-muted">
-
-                <Home
-                  size={48}
-                  className="mx-auto mb-3"
-                />
-
-                <p>
-                  No property image available
-                </p>
-
-              </div>
-
-            )}
-
-          </div>
-
+        <div className="mb-8">
+          <PropertyImageGallery
+            images={property.images || []}
+            title={property.title || 'Property'}
+            heightClass="h-[380px]"
+            roundedClass="rounded-2xl"
+          />
         </div>
 
 

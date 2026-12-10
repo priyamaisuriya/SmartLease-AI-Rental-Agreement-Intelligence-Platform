@@ -14,6 +14,7 @@ const StatusBadge = ({ status }) => {
       case 'Agreement Accepted':
       case 'Payment Success':
       case 'Paid':
+      case 'Read':
         return 'bg-[#4C7A5E]/10 text-[#4C7A5E]';
       case 'Processing':
       case 'Pending':
@@ -22,6 +23,7 @@ const StatusBadge = ({ status }) => {
       case 'Agreement Pending':
       case 'New':
       case 'Payment Pending':
+      case 'Unread':
         return 'bg-[#B8863B]/10 text-[#B8863B]';
       case 'OCR Failed':
       case 'Failed':
@@ -40,7 +42,7 @@ const StatusBadge = ({ status }) => {
   };
 
   return (
-    <span className={`font-mono text-[10.5px] font-semibold tracking-[0.03em] px-[9px] py-[4px] rounded-[20px] uppercase inline-block ${getStatusStyles()}`}>
+    <span className={`font-mono text-[10.5px] font-semibold tracking-[0.03em] px-[10px] py-[4px] rounded-[20px] uppercase inline-flex items-center whitespace-nowrap ${getStatusStyles()}`}>
       {status}
     </span>
   );

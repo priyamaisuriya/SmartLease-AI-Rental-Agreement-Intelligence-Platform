@@ -12,6 +12,7 @@ import {
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import api from '../../services/api';
+import PropertyImageGallery from '../../components/common/PropertyImageGallery';
 
 const PropertyDetails = () => {
   const { id } = useParams();
@@ -247,20 +248,14 @@ const PropertyDetails = () => {
       </div>
 
       {/* ==================================================
-          PROPERTY IMAGE
+          PROPERTY IMAGES
       ================================================== */}
-      <div className="w-full h-[350px] rounded-xl overflow-hidden border border-border shadow-sm mb-6 bg-paper">
-        <img
-          src={
-            property.images?.length > 0
-              ? (property.images[0].startsWith('http') ? property.images[0] : `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${property.images[0]}`)
-              : 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80'
-          }
-          alt={property.title}
-          className="w-full h-full object-cover"
-          onError={(e) => {
-            e.currentTarget.src = 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80';
-          }}
+      <div className="mb-6">
+        <PropertyImageGallery
+          images={property.images || []}
+          title={property.title || 'Property'}
+          heightClass="h-[350px]"
+          roundedClass="rounded-xl"
         />
       </div>
 

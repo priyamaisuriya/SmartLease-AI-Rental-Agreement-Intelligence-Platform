@@ -1,5 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mail, Phone, Loader2, Camera, ShieldCheck, Calendar, Clock } from 'lucide-react';
+import {
+  Mail,
+  Phone,
+  Loader2,
+  Camera,
+  ShieldCheck,
+  Calendar,
+  Clock,
+  CheckCircle2,
+  Edit3,
+  KeyRound,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
@@ -55,7 +66,7 @@ const Profile = () => {
       year: 'numeric',
     });
   };
-  
+
   const getInitial = () => {
     if (user?.name) {
       return user.name.substring(0, 2).toUpperCase();
@@ -68,22 +79,23 @@ const Profile = () => {
 
   const handleEditToggle = () => {
     if (isEditing) {
-      setFormData({ 
-        name: user?.name || '', 
+      setFormData({
+        name: user?.name || '',
         email: user?.email || '',
-        phone: user?.phone || ''
+        phone: user?.phone || '',
       });
       setError('');
       setMessage('');
     }
-    setIsEditing(!isEditing);
+    setIsEditing((prev) => !prev);
   };
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSave = async () => {
+  const handleSave = async (e) => {
+    e?.preventDefault();
     const trimmedName = formData.name.trim();
     const trimmedPhone = formData.phone.trim();
 
@@ -206,35 +218,43 @@ const Profile = () => {
 
   return (
     <div className="space-y-6 fade-in pb-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-display font-bold text-ink mb-6">Profile Settings</h1>
-      
+      <div>
+        <h1 className="text-2xl font-display font-bold text-ink">Profile Settings</h1>
+        <p className="text-sm text-text-muted mt-1">
+          Manage your landlord profile, contact details, and password.
+        </p>
+      </div>
+
       {message && (
-        <div className="rounded-lg border border-good-500/20 bg-good-50 px-4 py-3 text-sm text-good-600">
-          {message}
+        <div className="rounded-xl border border-good-500/30 bg-good-50 px-4 py-3 text-sm font-medium text-good-700 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{message}</span>
         </div>
       )}
 
       {error && (
-        <div className="rounded-lg border border-bad-500/20 bg-bad-50 px-4 py-3 text-sm text-bad-600">
+        <div className="rounded-xl border border-risk-red/30 bg-risk-red-bg px-4 py-3 text-sm font-medium text-risk-red">
           {error}
         </div>
       )}
-      
-      <div className="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
-        <div className="h-32 bg-lease-600"></div>
-        <div className="px-6 sm:px-10 pb-8 relative">
-          <div className="flex flex-col sm:flex-row gap-6 -mt-12 sm:-mt-16 mb-8">
-            <div className="flex flex-col items-center sm:items-start gap-2.5 flex-shrink-0">
-              <div className="relative">
+
+      <div className="bg-white rounded-2xl shadow-sm border border-border overflow-hidden">
+        <div className="h-28 bg-gradient-to-r from-lease-700 via-lease-600 to-ink" />
+
+        <div className="px-6 sm:px-8 pb-8">
+          {/* Avatar + Identity + Non-overlapping Action Row */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 -mt-12 pb-6 border-b border-border">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-4 min-w-0">
+              <div className="relative shrink-0 self-start">
                 {profileImageUrl && !imgError ? (
                   <img
                     src={profileImageUrl}
                     alt={user?.name || 'Landlord Profile'}
                     onError={() => setImgError(true)}
-                    className="w-24 h-24 sm:w-32 sm:h-32 rounded-full border-4 border-surface bg-paper object-cover"
+                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-white bg-paper object-cover shadow-md"
                   />
                 ) : (
-                  <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-full border-4 border-surface bg-paper flex items-center justify-center text-4xl font-bold text-lease-600">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-white bg-paper-card flex items-center justify-center text-3xl font-display font-bold text-lease-700 shadow-md">
                     {getInitial()}
                   </div>
                 )}
@@ -252,7 +272,7 @@ const Profile = () => {
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingPhoto}
                   title="Change profile photo"
-                  className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-ink text-paper border-2 border-white flex items-center justify-center shadow hover:bg-ink-dark transition-colors disabled:opacity-60 cursor-pointer"
+                  className="absolute bottom-0.5 right-0.5 w-8 h-8 rounded-full bg-ink text-paper border-2 border-white flex items-center justify-center shadow hover:bg-ink-dark transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   {uploadingPhoto ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -262,18 +282,58 @@ const Profile = () => {
                 </button>
               </div>
 
+              <div className="min-w-0 pt-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-xl sm:text-2xl font-display font-bold text-ink truncate">
+                    {user?.name || 'Landlord User'}
+                  </h2>
+                  <span className="text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full bg-lease-50 text-lease-700 border border-lease-200">
+                    {user?.role || 'landlord'}
+                  </span>
+                </div>
+                <p className="text-xs text-text-muted mt-1 truncate">
+                  {user?.email || 'No email on file'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadingPhoto}
-                className="text-xs font-medium text-lease-600 hover:text-lease-700 disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-paper border border-border rounded-lg text-xs font-medium text-ink hover:bg-paper-card transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
               >
-                {uploadingPhoto ? 'Uploading photo...' : 'Change photo'}
+                <Camera className="w-3.5 h-3.5" />
+                {uploadingPhoto ? 'Uploading...' : 'Change photo'}
               </button>
+
+              {!isEditing ? (
+                <button
+                  type="button"
+                  onClick={handleEditToggle}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-ink border border-ink rounded-lg text-xs font-medium text-paper hover:bg-ink-dark transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  Edit Profile
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleEditToggle}
+                  className="px-4 py-2 bg-paper border border-border rounded-lg text-xs font-medium text-ink hover:bg-paper-card transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Cancel
+                </button>
+              )}
             </div>
-            <div className="pt-2 sm:pt-16 flex-1">
-              {isEditing ? (
-                <div className="space-y-4 max-w-md">
+          </div>
+
+          {/* Profile Details or Edit Form */}
+          <div className="pt-6">
+            {isEditing ? (
+              <form onSubmit={handleSave} className="space-y-4 max-w-xl">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-xs font-medium text-text-muted">Full Name</label>
                     <input
@@ -281,7 +341,7 @@ const Profile = () => {
                       value={formData.name}
                       onChange={handleChange}
                       placeholder="Enter your full name"
-                      className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:border-lease-500"
+                      className="mt-1.5 w-full rounded-lg border border-border bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:border-lease-500"
                     />
                   </div>
                   <div>
@@ -291,181 +351,197 @@ const Profile = () => {
                       type="email"
                       value={formData.email}
                       disabled
-                      className="mt-1 w-full rounded-lg border border-border bg-paper px-3 py-2 text-sm text-text-muted cursor-not-allowed"
+                      className="mt-1.5 w-full rounded-lg border border-border bg-paper-card px-3 py-2 text-sm text-text-muted cursor-not-allowed"
                     />
                   </div>
-                  <div>
-                    <label className="text-xs font-medium text-text-muted">Phone Number (10 digits)</label>
+                  <div className="sm:col-span-2">
+                    <label className="text-xs font-medium text-text-muted">
+                      Phone Number (10 digits)
+                    </label>
                     <input
                       name="phone"
                       type="text"
                       value={formData.phone}
                       onChange={handleChange}
                       placeholder="Enter 10-digit phone number"
-                      className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:border-lease-500"
+                      className="mt-1.5 w-full rounded-lg border border-border bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:border-lease-500"
                     />
                   </div>
                 </div>
-              ) : (
-                <>
-                  <h2 className="text-2xl font-bold text-ink">{user?.name || 'Landlord User'}</h2>
-                  <p className="text-text-muted font-medium capitalize">{user?.role || 'Landlord'}</p>
-                </>
-              )}
-            </div>
-            <div className="pt-2 sm:pt-16 flex items-start gap-3">
-              {isEditing && (
-                <button 
-                  onClick={handleSave} 
-                  disabled={saving}
-                  className="flex items-center gap-2 px-4 py-2 bg-ink border border-ink rounded-lg text-sm font-medium text-paper hover:bg-ink-dark transition-colors disabled:opacity-70"
-                >
-                  {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-                  Save Changes
-                </button>
-              )}
-              <button 
-                onClick={handleEditToggle} 
-                className="px-4 py-2 bg-paper border border-border rounded-lg text-sm font-medium text-ink hover:bg-border/50 transition-colors"
-              >
-                {isEditing ? 'Cancel' : 'Edit Profile'}
-              </button>
-            </div>
-          </div>
 
-          {!isEditing && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-6">
-                <h3 className="font-semibold text-ink border-b border-border pb-2">Contact Information</h3>
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3 text-sm">
-                    <Mail className="w-5 h-5 text-text-muted flex-shrink-0" />
-                    <div>
-                      <p className="text-text-faint">Email Address</p>
-                      <p className="font-medium text-ink mt-0.5">{user?.email || 'Not provided'}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 text-sm">
-                    <Phone className="w-5 h-5 text-text-muted flex-shrink-0" />
-                    <div>
-                      <p className="text-text-faint">Phone Number</p>
-                      <p className="font-medium text-ink mt-0.5">{user?.phone || 'Not provided'}</p>
-                    </div>
-                  </div>
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-lease-600 rounded-lg text-sm font-medium text-white hover:bg-lease-700 transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                  >
+                    {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {saving ? 'Saving...' : 'Save Changes'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleEditToggle}
+                    disabled={saving}
+                    className="px-4 py-2 bg-paper border border-border rounded-lg text-sm font-medium text-ink hover:bg-paper-card transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Cancel
+                  </button>
                 </div>
-              </div>
-
-              <div className="space-y-6">
-                <h3 className="font-semibold text-ink border-b border-border pb-2">Account Details</h3>
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3 text-sm">
-                    <ShieldCheck className="w-5 h-5 text-text-muted flex-shrink-0" />
-                    <div>
-                      <p className="text-text-faint">Account Verification</p>
-                      <p className="font-medium text-ink mt-0.5">
-                        {user?.emailVerified ? 'Verified Account' : 'Verification Pending'}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 text-sm">
-                    <Calendar className="w-5 h-5 text-text-muted flex-shrink-0" />
-                    <div>
-                      <p className="text-text-faint">Member Since</p>
-                      <p className="font-medium text-ink mt-0.5">{formatDate(user?.createdAt)}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 text-sm">
-                    <Clock className="w-5 h-5 text-text-muted flex-shrink-0" />
-                    <div>
-                      <p className="text-text-faint">Last Login</p>
-                      <p className="font-medium text-ink mt-0.5">{formatDate(user?.lastLogin)}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Account Security */}
-          <div className="mt-8 pt-6 border-t border-border">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h3 className="font-semibold text-ink">Account Security</h3>
-                <p className="text-xs text-text-faint mt-0.5">
-                  Update your password to keep your landlord account secure.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleTogglePasswordForm}
-                className="px-4 py-2 bg-paper border border-border rounded-lg text-xs font-medium text-ink hover:bg-border/50 transition-colors cursor-pointer"
-              >
-                {showPasswordForm ? 'Cancel' : 'Change password'}
-              </button>
-            </div>
-
-            {pwMessage && (
-              <div className="mt-4 rounded-lg border border-good-500/20 bg-good-50 px-4 py-3 text-sm text-good-600">
-                {pwMessage}
-              </div>
-            )}
-
-            {showPasswordForm && (
-              <form onSubmit={handleChangePassword} className="mt-4 space-y-3 max-w-md">
-                {pwError && (
-                  <div className="rounded-lg border border-bad-500/20 bg-bad-50 px-3 py-2 text-xs text-bad-600">
-                    {pwError}
-                  </div>
-                )}
-
-                <div>
-                  <label className="text-xs font-medium text-text-muted">Current password</label>
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    value={pwForm.currentPassword}
-                    onChange={(e) => setPwForm((p) => ({ ...p, currentPassword: e.target.value }))}
-                    placeholder="Enter current password"
-                    className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:border-lease-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-text-muted">New password (min. 8 characters)</label>
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    value={pwForm.newPassword}
-                    onChange={(e) => setPwForm((p) => ({ ...p, newPassword: e.target.value }))}
-                    placeholder="Enter new password"
-                    className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:border-lease-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-text-muted">Confirm new password</label>
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    value={pwForm.confirmPassword}
-                    onChange={(e) => setPwForm((p) => ({ ...p, confirmPassword: e.target.value }))}
-                    placeholder="Confirm new password"
-                    className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:border-lease-500"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={pwSaving}
-                  className="px-4 py-2 bg-lease-600 text-white rounded-lg text-xs font-medium hover:bg-lease-700 disabled:opacity-60 cursor-pointer"
-                >
-                  {pwSaving ? 'Updating...' : 'Update password'}
-                </button>
               </form>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-ink border-b border-border pb-2">
+                    Contact Information
+                  </h3>
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-3 text-sm">
+                      <Mail className="w-5 h-5 text-text-muted shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <p className="text-text-muted text-xs">Email Address</p>
+                        <p className="font-medium text-ink mt-0.5 break-all">
+                          {user?.email || 'Not provided'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 text-sm">
+                      <Phone className="w-5 h-5 text-text-muted shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-text-muted text-xs">Phone Number</p>
+                        <p className="font-medium text-ink mt-0.5">
+                          {user?.phone || 'Not provided'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-ink border-b border-border pb-2">
+                    Account Details
+                  </h3>
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-3 text-sm">
+                      <ShieldCheck className="w-5 h-5 text-text-muted shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-text-muted text-xs">Account Verification</p>
+                        <p className="font-medium text-ink mt-0.5">
+                          {user?.emailVerified ? 'Verified Account' : 'Verification Pending'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 text-sm">
+                      <Calendar className="w-5 h-5 text-text-muted shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-text-muted text-xs">Member Since</p>
+                        <p className="font-medium text-ink mt-0.5">
+                          {formatDate(user?.createdAt)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 text-sm">
+                      <Clock className="w-5 h-5 text-text-muted shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-text-muted text-xs">Last Login</p>
+                        <p className="font-medium text-ink mt-0.5">
+                          {formatDate(user?.lastLogin)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
-
         </div>
+      </div>
+
+      {/* Account Security Card */}
+      <div className="bg-white rounded-2xl shadow-sm border border-border p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h3 className="font-semibold text-ink flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-lease-600 shrink-0" />
+              Account Security
+            </h3>
+            <p className="text-xs text-text-muted mt-1">
+              Update your password to keep your landlord account secure.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleTogglePasswordForm}
+            className="px-4 py-2 bg-paper border border-border rounded-lg text-xs font-medium text-ink hover:bg-paper-card transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            {showPasswordForm ? 'Cancel' : 'Change password'}
+          </button>
+        </div>
+
+        {pwMessage && (
+          <div className="mt-4 rounded-lg border border-good-500/30 bg-good-50 px-4 py-3 text-sm font-medium text-good-700">
+            {pwMessage}
+          </div>
+        )}
+
+        {showPasswordForm && (
+          <form onSubmit={handleChangePassword} className="mt-5 pt-5 border-t border-border space-y-3 max-w-lg">
+            {pwError && (
+              <div className="rounded-lg border border-risk-red/30 bg-risk-red-bg px-3 py-2 text-xs font-medium text-risk-red">
+                {pwError}
+              </div>
+            )}
+
+            <div>
+              <label className="text-xs font-medium text-text-muted">Current password</label>
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={pwForm.currentPassword}
+                onChange={(e) => setPwForm((p) => ({ ...p, currentPassword: e.target.value }))}
+                placeholder="Enter current password"
+                className="mt-1 w-full rounded-lg border border-border bg-paper px-3 py-2 text-sm focus:outline-none focus:border-lease-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-text-muted">
+                  New password (min. 8 characters)
+                </label>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={pwForm.newPassword}
+                  onChange={(e) => setPwForm((p) => ({ ...p, newPassword: e.target.value }))}
+                  placeholder="Enter new password"
+                  className="mt-1 w-full rounded-lg border border-border bg-paper px-3 py-2 text-sm focus:outline-none focus:border-lease-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-text-muted">Confirm new password</label>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={pwForm.confirmPassword}
+                  onChange={(e) => setPwForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+                  placeholder="Confirm new password"
+                  className="mt-1 w-full rounded-lg border border-border bg-paper px-3 py-2 text-sm focus:outline-none focus:border-lease-500"
+                />
+              </div>
+            </div>
+
+            <div className="pt-1">
+              <button
+                type="submit"
+                disabled={pwSaving}
+                className="px-4 py-2 bg-lease-600 text-white rounded-lg text-xs font-medium hover:bg-lease-700 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+              >
+                {pwSaving ? 'Updating...' : 'Update password'}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

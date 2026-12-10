@@ -577,10 +577,73 @@ const sendInvoiceEmail = async ({
 };
 
 // ============================================================
+// SEND SYSTEM NOTIFICATION EMAIL
+// ============================================================
+
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const sendSystemNotificationEmail = async (email, { name = 'User', title, message, type = 'system' }) => {
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS || !email) {
+    return null;
+  }
+
+  const safeName = escapeHtml(name);
+  const safeTitle = escapeHtml(title);
+  const safeMessage = escapeHtml(message).replace(/\n/g, '<br/>');
+  const safeType = escapeHtml(String(type || 'system').replace(/_/g, ' ').toUpperCase());
+  const siteName = escapeHtml(getSettings().siteName || 'SmartLease AI');
+
+  const mailOptions = {
+    from: `"${getSettings().siteName || 'SmartLease AI'}" <${process.env.EMAIL_USER}>`,
+    ...(getSettings().contactEmail ? { replyTo: getSettings().contactEmail } : {}),
+    to: email,
+    subject: `${getSettings().siteName || 'SmartLease AI'} — ${title}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="UTF-8"><title>${safeTitle}</title></head>
+      <body style="margin:0;padding:0;background:#f5f2ea;font-family:Arial,sans-serif;">
+        <div style="max-width:600px;margin:40px auto;background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.08);">
+          <div style="background:#111827;padding:24px;text-align:center;">
+            <h1 style="margin:0;color:#ffffff;font-family:Georgia,serif;">${siteName}</h1>
+          </div>
+          <div style="padding:32px;">
+            <div style="display:inline-block;padding:4px 10px;border-radius:12px;background:#f8f5ed;border:1px solid #e4d8b4;color:#8a6d1f;font-size:11px;font-weight:bold;letter-spacing:0.06em;margin-bottom:14px;">
+              ${safeType}
+            </div>
+            <h2 style="margin:0 0 12px 0;color:#111827;font-size:20px;">${safeTitle}</h2>
+            <p style="color:#4b5563;font-size:14px;margin:0 0 16px 0;">Hi ${safeName},</p>
+            <div style="padding:16px 18px;background:#faf9f6;border-left:3px solid #c9a24b;border-radius:4px;color:#1f2937;font-size:14px;line-height:1.6;">
+              ${safeMessage}
+            </div>
+            <p style="color:#6b7280;font-size:12px;margin-top:24px;">
+              Log in to your SmartLease account to view your notifications.
+            </p>
+          </div>
+          <div style="padding:18px;background:#fafafa;text-align:center;color:#9ca3af;font-size:12px;">
+            © ${siteName} — Platform Notification
+          </div>
+        </div>
+      </body>
+      </html>
+    `,
+  };
+
+  return transporter.sendMail(mailOptions);
+};
+
+// ============================================================
 // EXPORT
 // ============================================================
 
 module.exports = {
   sendVerificationOTP,
   sendInvoiceEmail,
+  sendSystemNotificationEmail,
 };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, LogOut, LayoutDashboard, Users, Building, FileText, Inbox, BarChart, ShieldAlert, Activity, FileBarChart, Settings, Bell, MessageSquare, Search, Shield } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
@@ -50,12 +50,17 @@ const AdminLayout = () => {
     item.id === '/admin/notifications' && unreadCount > 0 ? (unreadCount > 99 ? '99+' : unreadCount) : null;
 
   const markNotificationRead = async (n) => {
-    if (n.isRead) return;
-    try {
-      await api.patch(`/notifications/${n._id}/read`);
-      setNotifications((list) => list.map((x) => (x._id === n._id ? { ...x, isRead: true } : x)));
-    } catch (err) {
-      console.error('Failed to mark notification read', err);
+    if (!n.isRead) {
+      try {
+        await api.patch(`/notifications/${n._id}/read`);
+        setNotifications((list) => list.map((x) => (x._id === n._id ? { ...x, isRead: true } : x)));
+      } catch (err) {
+        console.error('Failed to mark notification read', err);
+      }
+    }
+    if (n.link) {
+      setNotificationsOpen(false);
+      navigate(n.link);
     }
   };
 
@@ -78,6 +83,7 @@ const AdminLayout = () => {
   };
 
   const location = useLocation();
+  const navigate = useNavigate();
 
   const { user, logout } = useAuth();
   
@@ -97,6 +103,12 @@ const AdminLayout = () => {
     };
     fetchPermissions();
   }, []);
+
+  const profileImageUrl = user?.profileImage
+    ? user.profileImage.startsWith('http')
+      ? user.profileImage
+      : `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${user.profileImage}`
+    : '';
 
   const getInitial = () => {
     if (user?.name) {
@@ -165,9 +177,17 @@ const AdminLayout = () => {
         </nav>
 
         <div className="mt-auto pt-4 border-t border-ink-line flex items-center gap-2.5 px-2 mt-4">
-          <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
-            {getInitial()}
-          </div>
+          {profileImageUrl ? (
+            <img
+              src={profileImageUrl}
+              alt={user?.name || 'Admin'}
+              className="w-8 h-8 rounded-full object-cover shrink-0 border border-gold/40"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
+              {getInitial()}
+            </div>
+          )}
           <div className="flex-1 overflow-hidden">
             <div className="text-[13px] font-semibold text-[#EDEBE3] truncate">{user?.name || 'Admin User'}</div>
             <div className="text-[11px] text-ink-muted block capitalize">{user?.role || 'Super Admin'}</div>
@@ -222,9 +242,17 @@ const AdminLayout = () => {
         </nav>
 
         <div className="mt-auto pt-4 border-t border-ink-line flex items-center gap-2.5 px-2 mt-4">
-          <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
-            {getInitial()}
-          </div>
+          {profileImageUrl ? (
+            <img
+              src={profileImageUrl}
+              alt={user?.name || 'Admin'}
+              className="w-8 h-8 rounded-full object-cover shrink-0 border border-gold/40"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
+              {getInitial()}
+            </div>
+          )}
           <div className="flex-1 overflow-hidden">
             <div className="text-[13px] font-semibold text-[#EDEBE3] truncate">{user?.name || 'Admin User'}</div>
             <div className="text-[11px] text-ink-muted block capitalize">{user?.role || 'Super Admin'}</div>
@@ -302,10 +330,18 @@ const AdminLayout = () => {
             </div>
             <div className="relative">
               <div
-                className="w-9 h-9 rounded-full bg-ink text-paper flex items-center justify-center font-serif text-sm font-bold shadow-sm ml-2 cursor-pointer hover:bg-ink-dark transition-colors"
+                className="w-9 h-9 rounded-full bg-ink text-paper flex items-center justify-center font-serif text-sm font-bold shadow-sm ml-2 cursor-pointer hover:bg-ink-dark transition-colors overflow-hidden"
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
               >
-                {getInitial()}
+                {profileImageUrl ? (
+                  <img
+                    src={profileImageUrl}
+                    alt={user?.name || 'Admin'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  getInitial()
+                )}
               </div>
 
               {profileDropdownOpen && (

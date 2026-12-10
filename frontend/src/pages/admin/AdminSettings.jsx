@@ -81,12 +81,14 @@ const AdminSettings = () => {
           <p className="text-text-muted mt-1">Configure global platform preferences.</p>
         </div>
 
-        <div className="flex items-center gap-3">
-          {saved && <span className="text-sm text-green-600 font-medium mr-2">Saved!</span>}
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          {saved && (
+            <span className="text-sm text-good-700 font-medium">Saved!</span>
+          )}
           <button
             type="button"
             onClick={handleReset}
-            className="flex items-center gap-2 px-4 py-2 bg-paper border border-border text-ink rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-paper border border-border text-ink rounded-lg text-sm font-medium hover:bg-paper-card transition-colors whitespace-nowrap cursor-pointer"
           >
             <span>Reset to Defaults</span>
           </button>
@@ -95,7 +97,7 @@ const AdminSettings = () => {
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 bg-lease-600 text-white rounded-lg text-sm font-medium hover:bg-lease-700 transition-colors disabled:opacity-60"
+            className="flex items-center gap-2 px-4 py-2 bg-lease-600 text-white rounded-lg text-sm font-medium hover:bg-lease-700 transition-colors disabled:opacity-60 whitespace-nowrap cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>{saving ? 'Saving...' : 'Save Changes'}</span>

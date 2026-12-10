@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Edit, Ban, CheckCircle, Home, MapPin, User, FileText, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, Edit, Ban, CheckCircle, Home, MapPin, User, FileText } from 'lucide-react';
 import StatusBadge from '../../components/admin/StatusBadge';
+import PropertyImageGallery from '../../components/common/PropertyImageGallery';
 import api from '../../services/api';
 
 const AdminPropertyDetails = () => {
@@ -101,10 +102,6 @@ Optional reason:`,
     );
   }
 
-  const primaryImage = property.images && property.images.length > 0 
-    ? (property.images[0].startsWith('http') ? property.images[0] : `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${property.images[0]}`) 
-    : "https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
-
   return (
     <div className="space-y-6 fade-in pb-8">
       {/* Header */}
@@ -125,14 +122,12 @@ Optional reason:`,
         {/* Left/Main Column: Image & Details */}
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
-            <div className="w-full h-64 md:h-80 bg-border relative">
-              <img src={primaryImage} alt="Property" className="w-full h-full object-cover" />
-              <div className="absolute bottom-4 left-4 flex gap-2">
-                <div className="px-3 py-1.5 bg-ink/80 backdrop-blur-md text-white rounded-lg text-sm font-medium flex items-center gap-1.5 shadow-lg">
-                  <ImageIcon className="w-4 h-4" /> {property.images.length || 0} Photos
-                </div>
-              </div>
-            </div>
+            <PropertyImageGallery
+              images={property.images || []}
+              title={property.title || 'Property'}
+              heightClass="h-64 md:h-80"
+              roundedClass="rounded-none border-0 shadow-none"
+            />
             
             <div className="p-6 md:p-8">
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">

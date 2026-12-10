@@ -30,15 +30,31 @@ const NotificationSchema = new mongoose.Schema(
         },
         relatedEntityModel: {
             type: String,
-            enum: ['Rental', 'Agreement', 'Payment', 'Property', 'RentReminder', 'Conversation', 'ChatMessage'],
+            enum: ['Rental', 'Agreement', 'Payment', 'Property', 'RentReminder', 'Conversation', 'ChatMessage', 'User', 'Feedback'],
         },
         relatedEntityId: {
             type: mongoose.Schema.Types.ObjectId,
+        },
+        sentBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            default: null,
+        },
+        broadcastId: {
+            type: String,
+            index: true,
+        },
+        audience: {
+            type: String,
+            enum: ['all', 'tenant', 'landlord', 'admin', 'selected', 'direct'],
+            default: 'direct',
         },
     },
     {
         timestamps: true,
     }
 );
+
+NotificationSchema.index({ user: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Notification', NotificationSchema);

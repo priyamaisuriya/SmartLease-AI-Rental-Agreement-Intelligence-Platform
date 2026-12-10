@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Check, CheckCircle2, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Bell, Check, CheckCircle2, ExternalLink, Trash2 } from 'lucide-react';
 import api from '../services/api';
 
 const Notifications = () => {
@@ -42,6 +43,15 @@ const Notifications = () => {
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     } catch (err) {
       console.error('Error marking all as read:', err);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await api.delete(`/notifications/${id}`);
+      setNotifications((prev) => prev.filter((n) => n._id !== id));
+    } catch (err) {
+      console.error('Error deleting notification:', err);
     }
   };
 
@@ -143,20 +153,41 @@ const Notifications = () => {
                     {notif.message}
                   </p>
                   
-                  <p className="text-xs text-text-muted/60 mt-3 flex items-center gap-1.5">
-                    {formatTime(notif.createdAt)}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-4 mt-3">
+                    <p className="text-xs text-text-muted/60 flex items-center gap-1.5">
+                      {formatTime(notif.createdAt)}
+                    </p>
+                    {notif.link && (
+                      <Link
+                        to={notif.link}
+                        onClick={() => !notif.isRead && handleMarkAsRead(notif._id)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-lease-600 hover:underline"
+                      >
+                        Open
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
+                  </div>
                 </div>
                 
-                {!notif.isRead && (
+                <div className="flex items-center gap-1 shrink-0">
+                  {!notif.isRead && (
+                    <button
+                      onClick={() => handleMarkAsRead(notif._id)}
+                      className="flex-shrink-0 p-2 text-text-muted hover:text-lease-600 hover:bg-lease-50 rounded-lg transition-colors"
+                      title="Mark as read"
+                    >
+                      <Check className="w-5 h-5" />
+                    </button>
+                  )}
                   <button
-                    onClick={() => handleMarkAsRead(notif._id)}
-                    className="flex-shrink-0 p-2 text-text-muted hover:text-lease-600 hover:bg-lease-50 rounded-lg transition-colors"
-                    title="Mark as read"
+                    onClick={() => handleDelete(notif._id)}
+                    className="flex-shrink-0 p-2 text-text-muted hover:text-risk-red hover:bg-risk-red-bg rounded-lg transition-colors"
+                    title="Delete notification"
                   >
-                    <Check className="w-5 h-5" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
-                )}
+                </div>
               </div>
             </div>
           ))

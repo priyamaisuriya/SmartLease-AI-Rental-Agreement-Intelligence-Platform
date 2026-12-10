@@ -86,6 +86,9 @@ const feedbackRoutes =
 const notificationRoutes =
   require('./routes/notificationRoutes');
 
+const adminNotificationRoutes =
+  require('./routes/adminNotificationRoutes');
+
 const chatRoutes =
   require('./routes/chatRoutes');
 
@@ -271,6 +274,11 @@ app.use(
 app.use(
   '/api/admin/settings',
   require('./routes/adminSettingsRoutes')
+);
+
+app.use(
+  '/api/admin/notifications',
+  adminNotificationRoutes
 );
 
 

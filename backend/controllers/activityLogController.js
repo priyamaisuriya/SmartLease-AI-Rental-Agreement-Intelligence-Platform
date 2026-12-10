@@ -1,4 +1,6 @@
+const mongoose = require('mongoose');
 const ActivityLog = require('../models/ActivityLog');
+const User = require('../models/User');
 const { escapeRegex } = require('../utils/dates');
 
 const getActivityLogs = async (req, res) => {
@@ -20,12 +22,29 @@ const getActivityLogs = async (req, res) => {
 
     if (typeof search === 'string' && search.trim()) {
       const re = new RegExp(escapeRegex(search.trim().slice(0, 100)), 'i');
-      filter.$or = [{ description: re }, { action: re }, { module: re }];
+      const matchingUsers = await User.find({
+        $or: [{ name: re }, { email: re }]
+      }).select('_id').lean();
+
+      const orConditions = [
+        { description: re },
+        { action: re },
+        { module: re },
+        { targetType: re }
+      ];
+
+      if (matchingUsers.length > 0) {
+        orConditions.push({ user: { $in: matchingUsers.map((u) => u._id) } });
+      }
+
+      filter.$or = orConditions;
     }
 
-    // Optional date range (YYYY-MM-DD, inclusive of the "to" day).
-    const fromDate = typeof from === 'string' ? new Date(from) : null;
-    const toDate = typeof to === 'string' ? new Date(to) : null;
+    // Support both YYYY-MM-DD (UTC day) and ISO timestamps with time (local timezone bounds).
+    const fromStr = typeof from === 'string' ? from.trim() : '';
+    const toStr = typeof to === 'string' ? to.trim() : '';
+    const fromDate = fromStr ? new Date(fromStr) : null;
+    const toDate = toStr ? new Date(toStr) : null;
 
     if ((fromDate && !Number.isNaN(fromDate.getTime())) || (toDate && !Number.isNaN(toDate.getTime()))) {
       filter.createdAt = {};
@@ -33,24 +52,28 @@ const getActivityLogs = async (req, res) => {
         filter.createdAt.$gte = fromDate;
       }
       if (toDate && !Number.isNaN(toDate.getTime())) {
-        filter.createdAt.$lt = new Date(toDate.getTime() + 24 * 60 * 60 * 1000);
+        if (toStr.includes('T')) {
+          filter.createdAt.$lte = toDate;
+        } else {
+          filter.createdAt.$lt = new Date(toDate.getTime() + 24 * 60 * 60 * 1000);
+        }
       }
     }
 
-    if (action) {
-      filter.action = action;
+    if (typeof action === 'string' && action.trim()) {
+      filter.action = new RegExp(`^${escapeRegex(action.trim())}$`, 'i');
     }
 
-    if (module) {
-      filter.module = module;
+    if (typeof module === 'string' && module.trim()) {
+      filter.module = new RegExp(`^${escapeRegex(module.trim())}$`, 'i');
     }
 
-    if (status) {
-      filter.status = status;
+    if (typeof status === 'string' && status.trim()) {
+      filter.status = status.trim().toLowerCase();
     }
 
     if (userId) {
-      if (!require('mongoose').Types.ObjectId.isValid(String(userId))) {
+      if (!mongoose.Types.ObjectId.isValid(String(userId))) {
         return res.status(400).json({ message: 'Invalid userId' });
       }
 
@@ -155,7 +178,7 @@ const getActivityLogStats = async (req, res) => {
       await ActivityLog.aggregate([
         {
           $group: {
-            _id: '$module',
+            _id: { $toLower: '$module' },
             count: {
               $sum: 1
             }

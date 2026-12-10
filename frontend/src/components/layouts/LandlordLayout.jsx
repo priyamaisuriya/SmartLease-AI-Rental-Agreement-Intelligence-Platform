@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Building, Home, Users, ClipboardList, FileText, BrainCircuit, MessageSquare, Bell, Calendar, BarChart3, User, Settings, LogOut, Menu, X, PlusCircle, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
@@ -26,23 +26,61 @@ const LandlordLayout = () => {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   
-  const [notifications, setNotifications] = useState([
-    {
-      id: 1,
-      title: 'New Rental Request',
-      message: 'Jiya has requested to rent "kkk".',
-      time: '10 mins ago'
-    },
-    {
-      id: 2,
-      title: 'Agreement Generated',
-      message: 'The lease agreement for "Furnished 1BHK" is ready.',
-      time: '2 hours ago'
-    }
-  ]);
+  const [notifications, setNotifications] = useState([]);
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  const loadNotifications = async () => {
+    try {
+      const res = await api.get('/notifications');
+      setNotifications(res.data?.notifications || []);
+    } catch {
+      // ignore error in header polling
+    }
+  };
+
+  useEffect(() => {
+    loadNotifications();
+    const timer = setInterval(loadNotifications, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
+
+  const markNotificationRead = async (n) => {
+    if (!n.isRead) {
+      try {
+        await api.patch(`/notifications/${n._id}/read`);
+        setNotifications((list) => list.map((x) => (x._id === n._id ? { ...x, isRead: true } : x)));
+      } catch {
+        // ignore
+      }
+    }
+    if (n.link) {
+      setNotificationsOpen(false);
+      navigate(n.link);
+    }
+  };
+
+  const deleteNotification = async (id) => {
+    try {
+      await api.delete(`/notifications/${id}`);
+      setNotifications((list) => list.filter((x) => x._id !== id));
+    } catch {
+      // ignore
+    }
+  };
+
+  const clearNotifications = async () => {
+    try {
+      await api.delete('/notifications');
+      setNotifications([]);
+    } catch {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     const fetchUnread = async () => {
@@ -61,6 +99,9 @@ const LandlordLayout = () => {
   const navItemsWithBadge = NAV_ITEMS.map((item) => {
     if (item.id === '/landlord/messages' && unreadChatCount > 0) {
       return { ...item, badge: unreadChatCount > 9 ? '9+' : String(unreadChatCount) };
+    }
+    if (item.id === '/landlord/notifications' && unreadNotifCount > 0) {
+      return { ...item, badge: unreadNotifCount > 99 ? '99+' : String(unreadNotifCount) };
     }
     return item;
   });
@@ -233,10 +274,14 @@ const LandlordLayout = () => {
             <div className="relative">
               <button 
                 className="relative p-2 text-text-muted hover:text-ink hover:bg-paper-card rounded-lg transition-colors"
-                onClick={() => setNotificationsOpen(!notificationsOpen)}
+                onClick={() => {
+                  const next = !notificationsOpen;
+                  setNotificationsOpen(next);
+                  if (next) loadNotifications();
+                }}
               >
                 <Bell className="w-5 h-5" />
-                {notifications.length > 0 && (
+                {unreadNotifCount > 0 && (
                   <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-risk-amber rounded-full border-2 border-paper"></span>
                 )}
               </button>
@@ -247,7 +292,7 @@ const LandlordLayout = () => {
                     <h3 className="font-semibold text-ink">Notifications</h3>
                     {notifications.length > 0 && (
                       <button 
-                        onClick={() => setNotifications(([]) )}
+                        onClick={clearNotifications}
                         className="text-xs text-text-muted hover:text-risk-red transition-colors"
                       >
                         Clear All
@@ -256,15 +301,19 @@ const LandlordLayout = () => {
                   </div>
                   <div className="max-h-64 overflow-y-auto scroll-thin">
                     {notifications.length > 0 ? (
-                      notifications.map(n => (
-                        <div key={n.id} className="group relative px-4 py-3 border-b border-border hover:bg-paper-card cursor-pointer transition-colors pr-10">
-                          <p className="text-sm text-ink font-medium">{n.title}</p>
-                          <p className="text-xs text-text-muted mt-0.5">{n.message}</p>
-                          <span className="text-[10px] text-text-faint mt-1 block">{n.time}</span>
+                      notifications.slice(0, 10).map(n => (
+                        <div
+                          key={n._id}
+                          onClick={() => markNotificationRead(n)}
+                          className={`group relative px-4 py-3 border-b border-border hover:bg-paper-card cursor-pointer transition-colors pr-10 ${n.isRead ? '' : 'bg-lease-50/40'}`}
+                        >
+                          <p className={`text-sm text-ink ${n.isRead ? '' : 'font-semibold'}`}>{n.title}</p>
+                          <p className="text-xs text-text-muted mt-0.5 line-clamp-2">{n.message}</p>
+                          <span className="text-[10px] text-text-faint mt-1 block">{new Date(n.createdAt).toLocaleString()}</span>
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setNotifications(notifications.filter(notif => notif.id !== n.id));
+                              deleteNotification(n._id);
                             }}
                             className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-text-faint hover:text-risk-red opacity-0 group-hover:opacity-100 transition-opacity"
                             title="Delete notification"

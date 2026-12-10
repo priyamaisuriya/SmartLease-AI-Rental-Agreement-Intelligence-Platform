@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Feedback = require('../models/Feedback');
 const auth = require('../middleware/auth');
+const { notifyAdmins } = require('../services/notificationService');
 
 // @route   POST /api/feedback
 // @desc    Submit a new feedback
@@ -24,6 +25,16 @@ router.post('/', auth, async (req, res) => {
     });
 
     const savedFeedback = await newFeedback.save();
+
+    await notifyAdmins({
+      title: `New ${category} feedback (${rating}/5)`,
+      message: `${req.user.name || 'A user'} submitted new feedback: "${String(feedback).slice(0, 100)}"`,
+      type: 'system',
+      link: '/admin/feedback',
+      relatedEntityModel: 'Feedback',
+      relatedEntityId: savedFeedback._id
+    });
+
     res.status(201).json(savedFeedback);
   } catch (err) {
     console.error(err.message);

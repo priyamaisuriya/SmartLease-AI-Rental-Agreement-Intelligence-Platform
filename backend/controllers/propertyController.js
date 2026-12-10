@@ -220,6 +220,7 @@ const createProperty = async (req, res) => {
             title: `New property listed: ${property.title}`,
             message: `A landlord listed "${property.title}" in ${property.city}.`,
             type: 'system',
+            link: `/admin/properties/${property._id}`,
             relatedEntityModel: 'Property',
             relatedEntityId: property._id
         });

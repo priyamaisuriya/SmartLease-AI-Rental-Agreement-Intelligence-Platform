@@ -131,6 +131,7 @@ const markConflict = async (rental, message) => {
             title: `Date conflict on rental ${String(rental._id).slice(-6)}`,
             message: 'A request was closed because its dates were booked by another tenant.',
             type: 'rental_update',
+            link: '/admin/rental-requests',
             relatedEntityModel: 'Rental',
             relatedEntityId: rental._id
         });

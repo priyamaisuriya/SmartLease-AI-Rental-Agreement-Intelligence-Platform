@@ -83,33 +83,33 @@ const RentalRequestsManagement = () => {
     'px-3 py-2 bg-paper border border-border rounded-lg text-sm focus:outline-none focus:border-lease-500 focus:ring-1 focus:ring-lease-500';
 
   return (
-    <div className="space-y-6 fade-in pb-8">
+    <div className="space-y-6 fade-in pb-8 w-full min-w-0">
       <div>
         <h1 className="text-2xl font-display font-bold text-ink">Rental Requests</h1>
-        <p className="text-text-muted mt-1">Track every rental request through the booking workflow.</p>
+        <p className="text-text-muted mt-1 text-sm">Track every rental request through the booking workflow.</p>
       </div>
 
       {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
           {[
-            ['Total', stats.total],
-            ['Pending', stats.pending],
-            ['Confirmed', stats.confirmed],
-            ['Active', stats.active],
-            ['Conflicts', stats.conflict],
-          ].map(([label, value]) => (
-            <div key={label} className="bg-white border border-border rounded-lg p-4">
-              <div className="text-xs uppercase tracking-wide text-text-muted">{label}</div>
-              <div className="text-2xl font-semibold text-ink mt-1">{value ?? 0}</div>
+            ['Total', stats.total, 'text-ink'],
+            ['Pending', stats.pending, 'text-risk-amber'],
+            ['Confirmed', stats.confirmed, 'text-lease-600'],
+            ['Active', stats.active, 'text-good-700'],
+            ['Conflicts', stats.conflict, 'text-risk-red'],
+          ].map(([label, value, colorCls]) => (
+            <div key={label} className="bg-white border border-border rounded-xl p-4 shadow-2xs">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">{label}</div>
+              <div className={`text-2xl font-display font-bold mt-1 ${colorCls}`}>{value ?? 0}</div>
             </div>
           ))}
         </div>
       )}
 
-      <div className="bg-white border border-border rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div className="bg-white border border-border rounded-xl shadow-sm overflow-hidden flex flex-col w-full min-w-0">
         <div className="p-4 border-b border-border flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-text-faint absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-text-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               placeholder="Search by tenant, landlord, or property..."
@@ -121,7 +121,7 @@ const RentalRequestsManagement = () => {
           <select
             value={status}
             onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-            className={inputCls}
+            className={`${inputCls} w-full sm:w-52 shrink-0`}
           >
             <option value="">All statuses</option>
             {STATUS_OPTIONS.map((s) => (
@@ -130,43 +130,65 @@ const RentalRequestsManagement = () => {
           </select>
         </div>
 
-        {error && <div className="p-4 text-sm text-risk-red bg-risk-red-bg">{error}</div>}
+        {error && <div className="p-4 text-sm text-risk-red bg-risk-red-bg border-b border-risk-red/20">{error}</div>}
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-paper text-text-muted text-xs uppercase">
+        <div className="w-full overflow-x-auto scroll-thin">
+          <table className="w-full min-w-[920px] text-left text-sm border-collapse">
+            <thead className="bg-paper-card/80 text-text-muted text-[11px] font-semibold uppercase tracking-wider border-b border-border">
               <tr>
-                <th className="px-4 py-3">Tenant</th>
-                <th className="px-4 py-3">Property</th>
-                <th className="px-4 py-3">Landlord</th>
-                <th className="px-4 py-3">Rental Period</th>
-                <th className="px-4 py-3">Monthly Rent</th>
-                <th className="px-4 py-3">Requested</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3"></th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Tenant</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Property</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Landlord</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Rental Period</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Monthly Rent</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Requested</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Status</th>
+                <th className="px-4 py-3.5 whitespace-nowrap text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {loading ? (
-                <tr><td colSpan={8} className="px-4 py-8 text-center text-text-muted">Loading...</td></tr>
+                <tr><td colSpan={8} className="px-4 py-10 text-center text-text-muted">Loading rental requests...</td></tr>
               ) : rentals.length === 0 ? (
-                <tr><td colSpan={8} className="px-4 py-8 text-center text-text-muted">No rental requests found.</td></tr>
+                <tr><td colSpan={8} className="px-4 py-10 text-center text-text-muted">No rental requests found.</td></tr>
               ) : rentals.map((r) => (
-                <tr key={r._id}>
-                  <td className="px-4 py-3 font-medium text-ink">{r.tenant?.name || 'Unknown'}</td>
-                  <td className="px-4 py-3">{r.property?.title || 'Unknown Property'}</td>
-                  <td className="px-4 py-3">{r.landlord?.name || 'Unknown'}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{fmtDate(r.startDate)} – {fmtDate(r.endDate)}</td>
-                  <td className="px-4 py-3">{money(r.monthlyRent)}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{fmtDate(r.createdAt)}</td>
-                  <td className="px-4 py-3"><StatusBadge status={statusLabel(r.status)} /></td>
-                  <td className="px-4 py-3">
+                <tr key={r._id} className="hover:bg-paper/70 transition-colors">
+                  <td className="px-4 py-3.5 font-medium text-ink max-w-[160px]">
+                    <div className="truncate" title={r.tenant?.name || 'Unknown'}>
+                      {r.tenant?.name || 'Unknown'}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3.5 text-ink max-w-[200px]">
+                    <div className="truncate" title={r.property?.title || 'Unknown Property'}>
+                      {r.property?.title || 'Unknown Property'}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3.5 text-text-muted max-w-[160px]">
+                    <div className="truncate" title={r.landlord?.name || 'Unknown'}>
+                      {r.landlord?.name || 'Unknown'}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap text-ink text-xs sm:text-sm">
+                    {fmtDate(r.startDate)} – {fmtDate(r.endDate)}
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap font-medium text-ink">
+                    {money(r.monthlyRent)}
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap text-text-muted text-xs sm:text-sm">
+                    {fmtDate(r.createdAt)}
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <StatusBadge status={statusLabel(r.status)} />
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap text-right">
                     <button
+                      type="button"
                       onClick={() => setRequestToView(r)}
-                      className="p-1 text-text-muted hover:text-lease-600 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-paper text-xs font-medium text-ink hover:bg-paper-card hover:border-lease-500/40 transition-colors cursor-pointer"
                       title="View Request Details"
                     >
-                      <Eye className="w-4 h-4" />
+                      <Eye className="w-3.5 h-3.5 text-lease-600" />
+                      <span>View</span>
                     </button>
                   </td>
                 </tr>
@@ -175,22 +197,24 @@ const RentalRequestsManagement = () => {
           </table>
         </div>
 
-        <div className="p-4 border-t border-border flex items-center justify-between text-sm text-text-muted bg-paper/30">
+        <div className="p-4 border-t border-border flex flex-wrap items-center justify-between gap-3 text-sm text-text-muted bg-paper/30">
           <span>{pagination.total} request{pagination.total === 1 ? '' : 's'}</span>
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1 || loading}
-              className="p-1.5 border border-border rounded-lg disabled:opacity-40"
+              className="p-1.5 border border-border bg-white rounded-lg hover:bg-paper disabled:opacity-40 cursor-pointer"
               aria-label="Previous page"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span>Page {pagination.page} of {Math.max(pagination.totalPages, 1)}</span>
+            <span className="text-xs sm:text-sm">Page {pagination.page} of {Math.max(pagination.totalPages, 1)}</span>
             <button
+              type="button"
               onClick={() => setPage((p) => Math.min(pagination.totalPages || 1, p + 1))}
               disabled={page >= (pagination.totalPages || 1) || loading}
-              className="p-1.5 border border-border rounded-lg disabled:opacity-40"
+              className="p-1.5 border border-border bg-white rounded-lg hover:bg-paper disabled:opacity-40 cursor-pointer"
               aria-label="Next page"
             >
               <ChevronRight className="w-4 h-4" />
@@ -200,19 +224,32 @@ const RentalRequestsManagement = () => {
       </div>
 
       {requestToView && (
-        <div className="fixed inset-0 z-50 bg-lease-800/20 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-lg border border-border w-full max-w-lg overflow-hidden">
-            <div className="flex items-center justify-between p-5 border-b border-border">
-              <h3 className="font-semibold text-ink text-lg">Rental Request Details</h3>
-              <button onClick={() => setRequestToView(null)} className="text-text-muted hover:text-ink" aria-label="Close">
+        <div
+          className="fixed inset-0 z-50 bg-ink-dark/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setRequestToView(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl border border-border w-full max-w-lg overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 p-5 border-b border-border">
+              <h3 className="font-display font-semibold text-ink text-lg">Rental Request Details</h3>
+              <button
+                type="button"
+                onClick={() => setRequestToView(null)}
+                className="p-1 rounded-lg text-text-muted hover:text-ink hover:bg-paper cursor-pointer"
+                aria-label="Close"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-5 space-y-5 max-h-[70vh] overflow-y-auto">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h4 className="font-display font-semibold text-ink text-lg">{requestToView.property?.title || 'Unknown Property'}</h4>
-                  <p className="text-sm text-text-muted">
+            <div className="p-5 space-y-5 max-h-[70vh] overflow-y-auto scroll-thin">
+              <div className="flex flex-wrap justify-between items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-display font-semibold text-ink text-lg break-words">
+                    {requestToView.property?.title || 'Unknown Property'}
+                  </h4>
+                  <p className="text-sm text-text-muted mt-0.5 break-words">
                     {[requestToView.property?.address, requestToView.property?.city, requestToView.property?.state]
                       .filter(Boolean).join(', ') || 'Location not specified'}
                   </p>
@@ -220,68 +257,75 @@ const RentalRequestsManagement = () => {
                 <StatusBadge status={statusLabel(requestToView.status)} />
               </div>
 
-              <div className="grid grid-cols-2 gap-4 pt-2">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+                <div className="rounded-xl bg-paper border border-border/60 p-3">
                   <p className="text-xs text-text-muted">Monthly Rent</p>
-                  <p className="font-medium text-ink">{money(requestToView.monthlyRent)}</p>
+                  <p className="font-semibold text-ink mt-0.5">{money(requestToView.monthlyRent)}</p>
                 </div>
-                <div>
+                <div className="rounded-xl bg-paper border border-border/60 p-3">
                   <p className="text-xs text-text-muted">Security Deposit</p>
-                  <p className="font-medium text-ink">{money(requestToView.securityDeposit)}</p>
+                  <p className="font-semibold text-ink mt-0.5">{money(requestToView.securityDeposit)}</p>
                 </div>
-                <div>
+                <div className="rounded-xl bg-paper border border-border/60 p-3">
                   <p className="text-xs text-text-muted">Rental Period</p>
-                  <p className="font-medium text-ink">{fmtDate(requestToView.startDate)} – {fmtDate(requestToView.endDate)}</p>
+                  <p className="font-medium text-ink mt-0.5 text-sm">{fmtDate(requestToView.startDate)} – {fmtDate(requestToView.endDate)}</p>
                 </div>
-                <div>
+                <div className="rounded-xl bg-paper border border-border/60 p-3">
                   <p className="text-xs text-text-muted">Requested On</p>
-                  <p className="font-medium text-ink">{fmtDate(requestToView.createdAt)}</p>
+                  <p className="font-medium text-ink mt-0.5 text-sm">{fmtDate(requestToView.createdAt)}</p>
                 </div>
                 {requestToView.agreementAcceptedAt && (
-                  <div>
+                  <div className="rounded-xl bg-paper border border-border/60 p-3">
                     <p className="text-xs text-text-muted">Agreement Accepted (v{requestToView.acceptedAgreementVersion})</p>
-                    <p className="font-medium text-ink">{fmtDate(requestToView.agreementAcceptedAt)}</p>
+                    <p className="font-medium text-ink mt-0.5 text-sm">{fmtDate(requestToView.agreementAcceptedAt)}</p>
                   </div>
                 )}
                 {requestToView.paymentVerifiedAt && (
-                  <div>
+                  <div className="rounded-xl bg-paper border border-border/60 p-3">
                     <p className="text-xs text-text-muted">Payment Verified</p>
-                    <p className="font-medium text-ink">{fmtDate(requestToView.paymentVerifiedAt)}</p>
+                    <p className="font-medium text-ink mt-0.5 text-sm">{fmtDate(requestToView.paymentVerifiedAt)}</p>
                   </div>
                 )}
                 {requestToView.confirmedAt && (
-                  <div>
+                  <div className="rounded-xl bg-paper border border-border/60 p-3">
                     <p className="text-xs text-text-muted">Booking Confirmed</p>
-                    <p className="font-medium text-ink">{fmtDate(requestToView.confirmedAt)}</p>
+                    <p className="font-medium text-ink mt-0.5 text-sm">{fmtDate(requestToView.confirmedAt)}</p>
                   </div>
                 )}
               </div>
 
               {requestToView.rejectionReason && (
-                <div className="p-3 rounded-lg bg-paper border border-border text-sm">
-                  <p className="text-xs text-text-muted mb-1">Reason / note</p>
-                  <p className="text-ink">{requestToView.rejectionReason}</p>
+                <div className="p-3.5 rounded-xl bg-paper border border-border text-sm">
+                  <p className="text-xs font-medium text-text-muted mb-1">Reason / note</p>
+                  <p className="text-ink break-words">{requestToView.rejectionReason}</p>
                 </div>
               )}
 
-              <div className="pt-4 border-t border-border">
-                <h5 className="font-semibold text-ink text-sm mb-3">Tenant</h5>
-                <p className="font-medium text-ink">{requestToView.tenant?.name || 'Unknown'}</p>
-                <p className="text-sm text-text-muted">{requestToView.tenant?.email || 'N/A'}</p>
-                <p className="text-sm text-text-muted">{requestToView.tenant?.phone || ''}</p>
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-border">
+                <div className="rounded-xl bg-paper/60 border border-border/60 p-3.5 min-w-0">
+                  <h5 className="font-semibold text-ink text-xs uppercase tracking-wider text-text-muted mb-2">Tenant</h5>
+                  <p className="font-medium text-ink truncate">{requestToView.tenant?.name || 'Unknown'}</p>
+                  <p className="text-xs text-text-muted truncate mt-0.5">{requestToView.tenant?.email || 'N/A'}</p>
+                  {requestToView.tenant?.phone && (
+                    <p className="text-xs text-text-muted mt-0.5">{requestToView.tenant.phone}</p>
+                  )}
+                </div>
 
-              <div className="pt-4 border-t border-border">
-                <h5 className="font-semibold text-ink text-sm mb-3">Landlord</h5>
-                <p className="font-medium text-ink">{requestToView.landlord?.name || 'Unknown'}</p>
-                <p className="text-sm text-text-muted">{requestToView.landlord?.email || 'N/A'}</p>
-                <p className="text-sm text-text-muted">{requestToView.landlord?.phone || ''}</p>
+                <div className="rounded-xl bg-paper/60 border border-border/60 p-3.5 min-w-0">
+                  <h5 className="font-semibold text-ink text-xs uppercase tracking-wider text-text-muted mb-2">Landlord</h5>
+                  <p className="font-medium text-ink truncate">{requestToView.landlord?.name || 'Unknown'}</p>
+                  <p className="text-xs text-text-muted truncate mt-0.5">{requestToView.landlord?.email || 'N/A'}</p>
+                  {requestToView.landlord?.phone && (
+                    <p className="text-xs text-text-muted mt-0.5">{requestToView.landlord.phone}</p>
+                  )}
+                </div>
               </div>
             </div>
-            <div className="p-5 border-t border-border flex justify-end">
+            <div className="p-4 border-t border-border flex justify-end bg-paper/40">
               <button
+                type="button"
                 onClick={() => setRequestToView(null)}
-                className="px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-ink-dark transition-colors"
+                className="px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-ink-dark transition-colors cursor-pointer"
               >
                 Close
               </button>

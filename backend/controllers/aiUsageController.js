@@ -1,4 +1,8 @@
+const User = require('../models/User');
+const Agreement = require('../models/Agreement');
 const AIUsage = require('../models/AIUsage');
+
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const getAIUsage = async (req, res) => {
   try {
@@ -6,7 +10,9 @@ const getAIUsage = async (req, res) => {
       operation,
       status,
       userId,
-      limit = 50,
+      search,
+      days,
+      limit = 15,
       page = 1
     } = req.query;
 
@@ -24,8 +30,39 @@ const getAIUsage = async (req, res) => {
       filter.user = userId;
     }
 
+    const parsedDays = parseInt(days, 10);
+    if (parsedDays > 0 && parsedDays <= 3650) {
+      filter.createdAt = {
+        $gte: new Date(Date.now() - parsedDays * 24 * 60 * 60 * 1000)
+      };
+    }
+
+    if (search && String(search).trim()) {
+      const regex = new RegExp(escapeRegex(String(search).trim()), 'i');
+      const [matchingUsers, matchingAgreements] = await Promise.all([
+        User.find({ $or: [{ name: regex }, { email: regex }] }).select('_id').lean(),
+        Agreement.find({ $or: [{ title: regex }, { originalFileName: regex }] }).select('_id').lean()
+      ]);
+
+      const orConditions = [
+        { operation: regex },
+        { model: regex },
+        { errorMessage: regex }
+      ];
+
+      if (matchingUsers.length > 0) {
+        orConditions.push({ user: { $in: matchingUsers.map((u) => u._id) } });
+      }
+
+      if (matchingAgreements.length > 0) {
+        orConditions.push({ agreement: { $in: matchingAgreements.map((a) => a._id) } });
+      }
+
+      filter.$or = orConditions;
+    }
+
     const parsedLimit = Math.min(
-      Math.max(parseInt(limit, 10) || 50, 1),
+      Math.max(parseInt(limit, 10) || 15, 1),
       100
     );
 
@@ -124,7 +161,7 @@ const getAIUsageStats = async (req, res) => {
           }
         },
         { $unwind: { path: '$user', preserveNullAndEmptyArrays: true } },
-        { $project: { count: 1, name: '$user.name', email: '$user.email' } }
+        { $project: { _id: 1, count: 1, name: '$user.name', email: '$user.email' } }
       ])
     ]);
 
@@ -149,7 +186,7 @@ const getAIUsageStats = async (req, res) => {
       successRate: total ? Math.round((successful / total) * 1000) / 10 : null,
       operations,
       daily: daily.map((d) => ({ date: d._id, total: d.total, failed: d.failed })),
-      topUsers: topUsers.map((u) => ({ name: u.name || 'Unknown', email: u.email || '', count: u.count }))
+      topUsers: topUsers.map((u) => ({ userId: u._id, name: u.name || 'Unknown', email: u.email || '', count: u.count }))
     });
 
   } catch (err) {
