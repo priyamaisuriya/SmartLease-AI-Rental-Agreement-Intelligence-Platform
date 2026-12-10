@@ -153,13 +153,13 @@ const UserDetails = () => {
           <div className="bg-white rounded-xl shadow-sm border border-border p-6">
             <h3 className="font-semibold text-ink mb-4">Admin Actions</h3>
             <div className="space-y-3">
-              <button 
+              {/* <button 
                 onClick={() => setIsEditModalOpen(true)}
                 disabled={isActionLoading}
                 className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-white border border-border rounded-lg text-sm font-medium text-ink hover:bg-paper-card transition-colors disabled:opacity-50"
               >
                 <Edit className="w-4 h-4" /> Edit Details
-              </button>
+              </button> */}
               
               <button 
                 onClick={handleToggleStatus}

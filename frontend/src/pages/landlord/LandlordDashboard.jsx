@@ -377,11 +377,11 @@ const LandlordDashboard = () => {
           />
 
           <QuickActionCard
-            title="Set Reminder"
-            desc="Create deadlines for rent or renewals."
-            buttonText="Add Reminder"
+            title="Check Reports"
+            desc="Check Financial, Property Occupancy & many more Reports."
+            buttonText="Check Reports"
             icon="⏰"
-            to="/landlord/reminders"
+            to="/landlord/reports"
           />
 
         </div>
@@ -444,7 +444,7 @@ const LandlordDashboard = () => {
       </div>
 
       {/* Reminders */}
-      <div className="bg-white border border-border rounded-[8px]">
+      {/* <div className="bg-white border border-border rounded-[8px]">
 
         <div className="p-[20px] px-[24px] border-b border-border">
           <h3 className="font-serif font-medium text-[17px] text-ink m-0">
@@ -487,7 +487,7 @@ const LandlordDashboard = () => {
           )}
 
         </div>
-      </div>
+      </div> */}
 
     </div>
   );

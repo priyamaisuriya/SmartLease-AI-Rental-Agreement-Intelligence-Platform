@@ -117,12 +117,12 @@ const UsersManagement = () => {
           <Link to={`/admin/users/${row.id}`} className="p-1 text-text-muted hover:text-ink transition-colors">
             <Eye className="w-4 h-4" />
           </Link>
-          <button 
+          {/* <button 
             onClick={() => openEditModal(row)}
             className="p-1 text-text-muted hover:text-gold-deep transition-colors"
           >
             <Edit className="w-4 h-4" />
-          </button>
+          </button> */}
           <button 
             onClick={() => handleToggleStatus(row)}
             title={row.status === 'Active' ? 'Suspend account' : 'Activate account'}
