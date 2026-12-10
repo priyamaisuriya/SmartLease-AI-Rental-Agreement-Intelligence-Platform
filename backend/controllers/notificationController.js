@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
 const { createActivityLog } = require('../services/activityLogService');
-const { sendSystemNotificationEmail } = require('../services/emailService');
+const { isEmailConfigured, sendSystemNotificationEmail } = require('../services/emailService');
 
 const ALLOWED_AUDIENCES = ['all', 'tenant', 'landlord', 'admin', 'selected'];
 const ALLOWED_ADMIN_TYPES = ['system', 'reminder', 'agreement_update', 'payment_update', 'rental_update'];
@@ -122,6 +122,7 @@ const getAdminNotificationSummary = async (req, res) => {
             totalNotifications,
             unreadNotifications,
             broadcastCount: broadcastIds.length,
+            emailConfigured: isEmailConfigured(),
             userStats: {
                 totalActive,
                 tenants,
@@ -142,6 +143,7 @@ const sendAdminNotification = async (req, res) => {
             audience = 'all',
             userIds = [],
             includeInactive = false,
+            copyToSelf = false,
             title,
             message,
             type = 'system',
@@ -195,6 +197,15 @@ const sendAdminNotification = async (req, res) => {
             .select('_id name email role notificationPreferences')
             .lean();
 
+        if (copyToSelf && !recipients.some((r) => String(r._id) === String(req.user.id))) {
+            const selfUser = await User.findById(req.user.id)
+                .select('_id name email role notificationPreferences')
+                .lean();
+            if (selfUser) {
+                recipients.push(selfUser);
+            }
+        }
+
         if (recipients.length === 0) {
             return res.status(400).json({ message: 'No matching users found for the selected audience' });
         }
@@ -214,14 +225,49 @@ const sendAdminNotification = async (req, res) => {
 
         await Notification.insertMany(docs);
 
+        let emailSentCount = 0;
+        let emailFailedCount = 0;
         let emailQueuedCount = 0;
+        let emailSkippedPreferenceCount = 0;
+        const emailErrors = [];
+
         if (sendEmail) {
             const emailTargets = recipients.filter(
                 (r) => r.email && r.notificationPreferences?.emailNotifications !== false
             );
-            emailQueuedCount = emailTargets.length;
+            emailSkippedPreferenceCount = recipients.length - emailTargets.length;
 
-            if (emailTargets.length > 0) {
+            if (!isEmailConfigured()) {
+                emailFailedCount = emailTargets.length;
+                if (emailTargets.length > 0) {
+                    emailErrors.push('EMAIL_USER / EMAIL_PASS not configured on server');
+                }
+            } else if (emailTargets.length > 0 && emailTargets.length <= 20) {
+                const results = await Promise.allSettled(
+                    emailTargets.map((recipient) =>
+                        sendSystemNotificationEmail(recipient.email, {
+                            name: recipient.name || 'User',
+                            title: cleanTitle,
+                            message: cleanMessage,
+                            type,
+                            link: cleanLink
+                        })
+                    )
+                );
+                results.forEach((result) => {
+                    if (result.status === 'fulfilled') {
+                        emailSentCount += 1;
+                    } else {
+                        emailFailedCount += 1;
+                        const errMsg = result.reason?.message || 'SMTP delivery failed';
+                        console.error('Notification email error:', errMsg);
+                        if (!emailErrors.includes(errMsg)) {
+                            emailErrors.push(errMsg);
+                        }
+                    }
+                });
+            } else if (emailTargets.length > 20) {
+                emailQueuedCount = emailTargets.length;
                 setImmediate(async () => {
                     for (const recipient of emailTargets) {
                         try {
@@ -229,7 +275,8 @@ const sendAdminNotification = async (req, res) => {
                                 name: recipient.name || 'User',
                                 title: cleanTitle,
                                 message: cleanMessage,
-                                type
+                                type,
+                                link: cleanLink
                             });
                         } catch (emailErr) {
                             console.error(`Failed notification email to ${recipient.email}:`, emailErr.message);
@@ -250,7 +297,10 @@ const sendAdminNotification = async (req, res) => {
                 audience,
                 type,
                 recipientCount: recipients.length,
-                emailQueuedCount
+                emailSentCount,
+                emailFailedCount,
+                emailQueuedCount,
+                emailSkippedPreferenceCount
             },
             req,
             status: 'success'
@@ -261,7 +311,11 @@ const sendAdminNotification = async (req, res) => {
             broadcastId,
             audience,
             recipientCount: recipients.length,
-            emailQueuedCount
+            emailSentCount,
+            emailFailedCount,
+            emailQueuedCount,
+            emailSkippedPreferenceCount,
+            emailErrors: emailErrors.slice(0, 3)
         });
     } catch (error) {
         console.error('Error sending admin notification:', error);

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Eye, Ban, CheckCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Eye, Ban, CheckCircle, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import StatusBadge from '../../components/admin/StatusBadge';
 import api from '../../services/api';
 
@@ -30,6 +30,8 @@ const PropertyManagement = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [statusModal, setStatusModal] = useState(null); // { property, deactivating }
+  const [statusReason, setStatusReason] = useState('');
 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -66,30 +68,29 @@ const PropertyManagement = () => {
     fetchProperties();
   }, [fetchProperties]);
 
-  const toggleStatus = async (property) => {
+  const openStatusModal = (property) => {
     const deactivating = property.status !== 'inactive';
-    let reason = '';
+    setStatusReason('');
+    setStatusModal({ property, deactivating });
+  };
 
-    if (deactivating) {
-      const input = window.prompt(
-        `Deactivate "${property.title}"? It will be hidden from tenants and the landlord will be notified.\n\nOptional reason:`,
-        ''
-      );
-      if (input === null) return;
-      reason = input;
-    } else if (!window.confirm(`Reactivate "${property.title}"? It will be visible to tenants again.`)) {
-      return;
-    }
+  const confirmToggleStatus = async (e) => {
+    e.preventDefault();
+    if (!statusModal) return;
+    const { property, deactivating } = statusModal;
 
     try {
       setBusyId(property._id);
+      setError('');
       await api.patch(`/admin/properties/${property._id}/status`, {
         status: deactivating ? 'inactive' : 'available',
-        reason,
+        reason: statusReason.trim(),
       });
+      setStatusModal(null);
+      setStatusReason('');
       await fetchProperties();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to update property status');
+      setError(err.response?.data?.message || 'Failed to update property status');
     } finally {
       setBusyId('');
     }
@@ -180,9 +181,9 @@ const PropertyManagement = () => {
                       </Link>
                       {p.status !== 'rented' && (
                         <button
-                          onClick={() => toggleStatus(p)}
+                          onClick={() => openStatusModal(p)}
                           disabled={busyId === p._id}
-                          className="p-1 text-text-muted hover:text-[#C1443C] transition-colors disabled:opacity-40"
+                          className="p-1 text-text-muted hover:text-[#C1443C] transition-colors disabled:opacity-40 cursor-pointer"
                           title={p.status === 'inactive' ? 'Reactivate listing' : 'Deactivate listing'}
                         >
                           {p.status === 'inactive' ? <CheckCircle className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
@@ -196,7 +197,7 @@ const PropertyManagement = () => {
           </table>
         </div>
 
-        <div className="p-4 border-t border-border flex items-center justify-between text-sm text-text-muted bg-paper/30">
+        <div className="p-4 border-t border-border flex flex-wrap items-center justify-between gap-3 text-sm text-text-muted bg-paper/30">
           <span>{pagination.total} propert{pagination.total === 1 ? 'y' : 'ies'}</span>
           <div className="flex items-center gap-2">
             <button
@@ -219,6 +220,79 @@ const PropertyManagement = () => {
           </div>
         </div>
       </div>
+
+      {statusModal && (
+        <div
+          className="fixed inset-0 z-50 bg-lease-800/20 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setStatusModal(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl border border-border w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 p-5 border-b border-border bg-paper/50">
+              <h3 className="font-display font-semibold text-ink text-lg">
+                {statusModal.deactivating ? 'Deactivate Property' : 'Reactivate Property'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setStatusModal(null)}
+                className="p-1 rounded-lg text-text-muted hover:text-ink hover:bg-paper cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={confirmToggleStatus} className="p-5 space-y-4">
+              <p className="text-sm text-text-muted">
+                {statusModal.deactivating
+                  ? `Deactivate "${statusModal.property.title}"? It will be hidden from tenants and the landlord will be notified.`
+                  : `Reactivate "${statusModal.property.title}"? It will become visible to tenants again.`}
+              </p>
+
+              {statusModal.deactivating && (
+                <div>
+                  <label className="block text-xs font-medium text-text-muted mb-1">
+                    Optional Reason
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={statusReason}
+                    onChange={(e) => setStatusReason(e.target.value)}
+                    placeholder="Reason for deactivating this listing..."
+                    className={`${inputCls} w-full`}
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setStatusModal(null)}
+                  className="px-4 py-2 rounded-lg border border-border bg-paper text-sm font-medium text-ink hover:bg-paper-card cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={busyId === statusModal.property._id}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer disabled:opacity-50 ${
+                    statusModal.deactivating
+                      ? 'bg-risk-red hover:opacity-90'
+                      : 'bg-lease-600 hover:bg-lease-700'
+                  }`}
+                >
+                  {busyId === statusModal.property._id
+                    ? 'Updating...'
+                    : statusModal.deactivating
+                    ? 'Deactivate'
+                    : 'Reactivate'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

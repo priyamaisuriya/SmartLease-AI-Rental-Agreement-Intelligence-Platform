@@ -81,18 +81,18 @@
 /* Animations and Utilities */
 @layer utilities {
   .fade-in {
-    animation: fadeIn 0.3s ease-out forwards;
+    animation: fadeIn 0.25s ease-out;
   }
 
   @keyframes fadeIn {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(8px);
     }
 
     to {
       opacity: 1;
-      transform: translateY(0);
+      transform: none;
     }
   }
 

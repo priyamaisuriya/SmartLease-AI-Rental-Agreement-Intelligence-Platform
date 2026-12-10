@@ -205,8 +205,14 @@ const UserDetails = () => {
 
       {/* Edit Modal */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 bg-lease-800/20 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-lg border border-border w-full max-w-md overflow-hidden">
+        <div
+          className="fixed inset-0 z-50 bg-lease-800/20 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setIsEditModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-xl shadow-lg border border-border w-full max-w-md max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between p-5 border-b border-border">
               <h3 className="font-semibold text-ink text-lg">Edit User Details</h3>
               <button onClick={() => setIsEditModalOpen(false)} className="text-text-muted hover:text-ink">

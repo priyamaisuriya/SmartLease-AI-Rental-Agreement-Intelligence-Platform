@@ -588,15 +588,22 @@ const escapeHtml = (value) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-const sendSystemNotificationEmail = async (email, { name = 'User', title, message, type = 'system' }) => {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS || !email) {
-    return null;
+const isEmailConfigured = () =>
+  Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+
+const sendSystemNotificationEmail = async (email, { name = 'User', title, message, type = 'system', link = '' }) => {
+  if (!isEmailConfigured()) {
+    throw new Error('EMAIL_USER or EMAIL_PASS is not configured on the server');
+  }
+  if (!email) {
+    throw new Error('Recipient email address is missing');
   }
 
   const safeName = escapeHtml(name);
   const safeTitle = escapeHtml(title);
   const safeMessage = escapeHtml(message).replace(/\n/g, '<br/>');
   const safeType = escapeHtml(String(type || 'system').replace(/_/g, ' ').toUpperCase());
+  const safeLink = link ? escapeHtml(link) : '';
   const siteName = escapeHtml(getSettings().siteName || 'SmartLease AI');
 
   const mailOptions = {
@@ -622,6 +629,7 @@ const sendSystemNotificationEmail = async (email, { name = 'User', title, messag
             <div style="padding:16px 18px;background:#faf9f6;border-left:3px solid #c9a24b;border-radius:4px;color:#1f2937;font-size:14px;line-height:1.6;">
               ${safeMessage}
             </div>
+            ${safeLink ? `<p style="color:#3f6b50;font-size:13px;margin-top:16px;">Open in SmartLease: <strong>${safeLink}</strong></p>` : ''}
             <p style="color:#6b7280;font-size:12px;margin-top:24px;">
               Log in to your SmartLease account to view your notifications.
             </p>
@@ -635,7 +643,9 @@ const sendSystemNotificationEmail = async (email, { name = 'User', title, messag
     `,
   };
 
-  return transporter.sendMail(mailOptions);
+  const info = await transporter.sendMail(mailOptions);
+  console.log(`System notification email sent to ${email} (Message ID: ${info.messageId})`);
+  return info;
 };
 
 // ============================================================
@@ -643,6 +653,7 @@ const sendSystemNotificationEmail = async (email, { name = 'User', title, messag
 // ============================================================
 
 module.exports = {
+  isEmailConfigured,
   sendVerificationOTP,
   sendInvoiceEmail,
   sendSystemNotificationEmail,

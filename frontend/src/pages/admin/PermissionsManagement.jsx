@@ -108,14 +108,14 @@ const PermissionsManagement = () => {
       </div>
 
       {error && (
-        <div className="bg-bad-50 border border-bad-200 text-bad-700 p-4 rounded-lg flex items-center gap-2 text-sm">
-          <AlertCircle className="w-5 h-5" /> {error}
+        <div className="bg-risk-red-bg border border-risk-red/30 text-risk-red p-4 rounded-xl flex items-center gap-2 text-sm">
+          <AlertCircle className="w-5 h-5 shrink-0" /> {error}
         </div>
       )}
 
       {successMessage && (
-        <div className="bg-good-50 border border-good-200 text-good-700 p-4 rounded-lg flex items-center gap-2 text-sm">
-          <Check className="w-5 h-5" /> {successMessage}
+        <div className="bg-good-50 border border-good-500/30 text-good-700 p-4 rounded-xl flex items-center gap-2 text-sm">
+          <Check className="w-5 h-5 shrink-0" /> {successMessage}
         </div>
       )}
 

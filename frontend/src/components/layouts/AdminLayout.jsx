@@ -201,7 +201,7 @@ const AdminLayout = () => {
 
       {/* Mobile drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-40 bg-ink-dark/50" onClick={() => setMobileMenuOpen(false)}></div>
+        <div className="fixed inset-0 z-40 bg-lease-800/20 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)}></div>
       )}
       <aside className={`fixed inset-y-0 left-0 z-50 w-[248px] flex-col bg-gradient-to-b from-ink-dark to-[#101a2e] flex transition-transform duration-300 lg:hidden px-[18px] py-[28px] ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex items-center justify-between px-2 mb-[34px]">

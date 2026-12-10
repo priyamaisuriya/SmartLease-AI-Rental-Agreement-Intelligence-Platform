@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Search, Eye, Download, Trash2, Ban, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Eye, Download, Trash2, Ban, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import StatusBadge from '../../components/admin/StatusBadge';
 import api from '../../services/api';
 
@@ -28,6 +28,7 @@ const AgreementsManagement = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [confirmAction, setConfirmAction] = useState(null); // { kind: 'terminate' | 'delete', agreement }
 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -100,7 +101,7 @@ const AgreementsManagement = () => {
       }
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) {
-      alert('Could not open the agreement file. It may have been removed from the server.');
+      setError('Could not open the agreement file. It may have been removed from the server.');
     } finally {
       setBusyId('');
     }
@@ -117,33 +118,31 @@ const AgreementsManagement = () => {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert('Could not download the agreement file. It may have been removed from the server.');
+      setError('Could not download the agreement file. It may have been removed from the server.');
     } finally {
       setBusyId('');
     }
   };
 
-  const handleTerminate = async (agreement) => {
-    if (!window.confirm(`Terminate "${agreement.title}"? The record is kept for history.`)) return;
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    const { kind, agreement } = confirmAction;
     try {
       setBusyId(agreement._id);
-      await api.put(`/admin/agreements/${agreement._id}/terminate`);
+      setError('');
+      if (kind === 'terminate') {
+        await api.put(`/admin/agreements/${agreement._id}/terminate`);
+      } else {
+        await api.delete(`/admin/agreements/${agreement._id}`);
+      }
+      setConfirmAction(null);
       await Promise.all([fetchAgreements(), fetchStats()]);
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to terminate agreement');
-    } finally {
-      setBusyId('');
-    }
-  };
-
-  const handleDelete = async (agreement) => {
-    if (!window.confirm(`Permanently delete "${agreement.title}" and its AI analyses? This cannot be undone.`)) return;
-    try {
-      setBusyId(agreement._id);
-      await api.delete(`/admin/agreements/${agreement._id}`);
-      await Promise.all([fetchAgreements(), fetchStats()]);
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete agreement');
+      setError(
+        err.response?.data?.message ||
+          `Failed to ${kind === 'terminate' ? 'terminate' : 'delete'} agreement`
+      );
+      setConfirmAction(null);
     } finally {
       setBusyId('');
     }
@@ -268,11 +267,11 @@ const AgreementsManagement = () => {
                           <Download className="w-4 h-4" />
                         </button>
                         {a.status !== 'terminated' && (
-                          <button onClick={() => handleTerminate(a)} disabled={busy} className={`${iconBtn} hover:text-[#B8863B]`} title="Terminate agreement">
+                          <button onClick={() => setConfirmAction({ kind: 'terminate', agreement: a })} disabled={busy} className={`${iconBtn} hover:text-[#B8863B] cursor-pointer`} title="Terminate agreement">
                             <Ban className="w-4 h-4" />
                           </button>
                         )}
-                        <button onClick={() => handleDelete(a)} disabled={busy} className={`${iconBtn} hover:text-[#C1443C]`} title="Delete agreement">
+                        <button onClick={() => setConfirmAction({ kind: 'delete', agreement: a })} disabled={busy} className={`${iconBtn} hover:text-[#C1443C] cursor-pointer`} title="Delete agreement">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
@@ -284,7 +283,7 @@ const AgreementsManagement = () => {
           </table>
         </div>
 
-        <div className="p-4 border-t border-border flex items-center justify-between text-sm text-text-muted bg-paper/30">
+        <div className="p-4 border-t border-border flex flex-wrap items-center justify-between gap-3 text-sm text-text-muted bg-paper/30">
           <span>{pagination.total} agreement{pagination.total === 1 ? '' : 's'}</span>
           <div className="flex items-center gap-2">
             <button
@@ -307,6 +306,64 @@ const AgreementsManagement = () => {
           </div>
         </div>
       </div>
+
+      {confirmAction && (
+        <div
+          className="fixed inset-0 z-50 bg-lease-800/20 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setConfirmAction(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl border border-border w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 p-5 border-b border-border bg-paper/50">
+              <h3 className="font-display font-semibold text-ink text-lg">
+                {confirmAction.kind === 'terminate' ? 'Terminate Agreement' : 'Delete Agreement'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setConfirmAction(null)}
+                className="p-1 rounded-lg text-text-muted hover:text-ink hover:bg-paper cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-sm text-text-muted">
+                {confirmAction.kind === 'terminate'
+                  ? `Terminate "${confirmAction.agreement.title}"? The agreement record will remain in history as terminated.`
+                  : `Permanently delete "${confirmAction.agreement.title}" and all linked AI analyses? This cannot be undone.`}
+              </p>
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmAction(null)}
+                  className="px-4 py-2 rounded-lg border border-border bg-paper text-sm font-medium text-ink hover:bg-paper-card cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={executeConfirmAction}
+                  disabled={busyId === confirmAction.agreement._id}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer disabled:opacity-50 ${
+                    confirmAction.kind === 'delete'
+                      ? 'bg-risk-red hover:opacity-90'
+                      : 'bg-[#B8863B] hover:opacity-90'
+                  }`}
+                >
+                  {busyId === confirmAction.agreement._id
+                    ? 'Processing...'
+                    : confirmAction.kind === 'terminate'
+                    ? 'Terminate'
+                    : 'Delete'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

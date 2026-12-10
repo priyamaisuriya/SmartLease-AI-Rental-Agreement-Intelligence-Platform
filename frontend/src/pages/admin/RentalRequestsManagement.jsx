@@ -98,7 +98,7 @@ const RentalRequestsManagement = () => {
       const res = await api.get('/admin/rentals/stats');
       setStats(res.data);
     } catch {
-      // Stats are optional context; the table still works without them.
+      // Stats are optional context; the list still works without them.
     }
   }, []);
 
@@ -123,9 +123,6 @@ const RentalRequestsManagement = () => {
   };
 
   const hasFilters = Boolean(searchInput || status);
-
-  const inputCls =
-    'px-3 py-2 bg-paper border border-border rounded-lg text-sm text-ink focus:outline-none focus:border-lease-500 focus:ring-1 focus:ring-lease-500';
 
   const statCards = stats
     ? [
@@ -163,7 +160,7 @@ const RentalRequestsManagement = () => {
 
       {/* Clickable Summary Cards */}
       {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
           {statCards.map((card) => {
             const isSelected = card.key ? status === card.key : status === '';
             return (
@@ -200,7 +197,7 @@ const RentalRequestsManagement = () => {
               placeholder="Search by tenant, landlord, property, or city..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className={`${inputCls} w-full pl-9`}
+              className="w-full pl-9 pr-3 py-2 bg-paper border border-border rounded-lg text-sm text-ink focus:outline-none focus:border-lease-500 focus:ring-1 focus:ring-lease-500"
             />
           </div>
 
@@ -211,7 +208,7 @@ const RentalRequestsManagement = () => {
                 setStatus(e.target.value);
                 setPage(1);
               }}
-              className={`${inputCls} w-full sm:w-52`}
+              className="w-full sm:w-56 pl-3 pr-9 py-2 bg-paper border border-border rounded-lg text-sm text-ink focus:outline-none focus:border-lease-500 focus:ring-1 focus:ring-lease-500"
             >
               <option value="">All statuses</option>
               {STATUS_OPTIONS.map((s) => (
@@ -240,82 +237,99 @@ const RentalRequestsManagement = () => {
           </div>
         )}
 
-        {/* Mobile Card View (< md) */}
-        <div className="md:hidden divide-y divide-border">
+        {/* Responsive Card Grid (< xl: phones, tablets, & smaller laptops with sidebar) */}
+        <div className="xl:hidden p-4">
           {loading ? (
-            <div className="p-8 text-center text-sm text-text-muted">Loading rental requests...</div>
+            <div className="py-10 text-center text-sm text-text-muted">Loading rental requests...</div>
           ) : rentals.length === 0 ? (
-            <div className="p-8 text-center text-sm text-text-muted">No rental requests found.</div>
+            <div className="py-10 text-center text-sm text-text-muted">No rental requests found.</div>
           ) : (
-            rentals.map((r) => (
-              <div key={r._id} className="p-4 space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-ink text-sm truncate">
-                      {r.property?.title || 'Unknown Property'}
-                    </div>
-                    <div className="text-xs text-text-muted truncate mt-0.5">
-                      {[r.property?.city, r.property?.state].filter(Boolean).join(', ') || 'Location N/A'}
-                    </div>
-                  </div>
-                  <div className="shrink-0">
-                    <StatusBadge status={statusLabel(r.status)} />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-xs bg-paper rounded-lg p-3 border border-border/60">
-                  <div className="min-w-0">
-                    <span className="text-text-muted block">Tenant</span>
-                    <span className="font-medium text-ink truncate block">
-                      {r.tenant?.name || 'Unknown'}
-                    </span>
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-text-muted block">Landlord</span>
-                    <span className="font-medium text-ink truncate block">
-                      {r.landlord?.name || 'Unknown'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-text-muted block">Rent</span>
-                    <span className="font-semibold text-ink">{money(r.monthlyRent)}/mo</span>
-                  </div>
-                  <div>
-                    <span className="text-text-muted block">Requested</span>
-                    <span className="font-medium text-ink">{fmtDate(r.createdAt)}</span>
-                  </div>
-                  <div className="col-span-2">
-                    <span className="text-text-muted block">Rental Period</span>
-                    <span className="font-medium text-ink">
-                      {fmtDate(r.startDate)} – {fmtDate(r.endDate)}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setRequestToView(r)}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-paper text-xs font-medium text-ink hover:bg-paper-card cursor-pointer"
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {rentals.map((r) => (
+                <div
+                  key={r._id}
+                  className="border border-border rounded-xl p-4 bg-white space-y-3 flex flex-col justify-between min-w-0 hover:border-lease-500/40 transition-colors"
                 >
-                  <Eye className="w-3.5 h-3.5 text-lease-600" />
-                  View Details
-                </button>
-              </div>
-            ))
+                  <div className="space-y-3 min-w-0">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="min-w-0 flex-1">
+                        {r.property?._id ? (
+                          <Link
+                            to={`/admin/properties/${r.property._id}`}
+                            className="font-semibold text-ink text-sm hover:text-lease-600 hover:underline block truncate"
+                            title={r.property.title}
+                          >
+                            {r.property.title || 'Unknown Property'}
+                          </Link>
+                        ) : (
+                          <div className="font-semibold text-ink text-sm truncate">
+                            {r.property?.title || 'Unknown Property'}
+                          </div>
+                        )}
+                        <div className="text-xs text-text-muted truncate mt-0.5">
+                          {[r.property?.city, r.property?.state].filter(Boolean).join(', ') || 'Location N/A'}
+                        </div>
+                      </div>
+                      <div className="shrink-0">
+                        <StatusBadge status={statusLabel(r.status)} />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 text-xs bg-paper rounded-lg p-3 border border-border/60">
+                      <div className="min-w-0">
+                        <span className="text-text-muted block">Tenant</span>
+                        <span className="font-medium text-ink truncate block" title={r.tenant?.name}>
+                          {r.tenant?.name || 'Unknown'}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-text-muted block">Landlord</span>
+                        <span className="font-medium text-ink truncate block" title={r.landlord?.name}>
+                          {r.landlord?.name || 'Unknown'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-text-muted block">Monthly Rent</span>
+                        <span className="font-semibold text-ink">{money(r.monthlyRent)}</span>
+                      </div>
+                      <div>
+                        <span className="text-text-muted block">Requested</span>
+                        <span className="font-medium text-ink">{fmtDate(r.createdAt)}</span>
+                      </div>
+                      <div className="col-span-2">
+                        <span className="text-text-muted block">Rental Period</span>
+                        <span className="font-medium text-ink">
+                          {fmtDate(r.startDate)} – {fmtDate(r.endDate)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setRequestToView(r)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-paper text-xs font-medium text-ink hover:bg-paper-card cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-lease-600" />
+                    View Details
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
-        {/* Desktop / Tablet Table View (md+) */}
-        <div className="hidden md:block w-full overflow-x-auto scroll-thin">
-          <table className="w-full min-w-[740px] text-left text-sm border-collapse">
+        {/* Wide Desktop Table View (xl+: fixed column proportions, zero horizontal overflow) */}
+        <div className="hidden xl:block w-full">
+          <table className="w-full table-fixed text-left text-sm border-collapse">
             <thead className="bg-paper-card/80 text-text-muted text-[11px] font-semibold uppercase tracking-wider border-b border-border">
               <tr>
-                <th className="px-4 py-3.5 whitespace-nowrap">Property & Landlord</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Tenant</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Rental Period</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Rent & Deposit</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Status</th>
-                <th className="px-4 py-3.5 whitespace-nowrap text-right">Action</th>
+                <th className="w-[26%] px-4 py-3.5">Property & Landlord</th>
+                <th className="w-[18%] px-4 py-3.5">Tenant</th>
+                <th className="w-[19%] px-4 py-3.5">Rental Period</th>
+                <th className="w-[13%] px-4 py-3.5">Rent & Deposit</th>
+                <th className="w-[15%] px-4 py-3.5">Status</th>
+                <th className="w-[9%] px-4 py-3.5 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -334,76 +348,75 @@ const RentalRequestsManagement = () => {
               ) : (
                 rentals.map((r) => (
                   <tr key={r._id} className="hover:bg-paper/70 transition-colors">
-                    <td className="px-4 py-3.5 align-top max-w-[230px]">
-                      <div className="min-w-0">
-                        {r.property?._id ? (
-                          <Link
-                            to={`/admin/properties/${r.property._id}`}
-                            className="font-semibold text-ink hover:text-lease-600 hover:underline block truncate"
-                            title={r.property.title}
-                          >
-                            {r.property.title || 'Unknown Property'}
-                          </Link>
-                        ) : (
-                          <div className="font-semibold text-ink truncate">
-                            {r.property?.title || 'Unknown Property'}
-                          </div>
-                        )}
-                        <div className="text-xs text-text-muted truncate mt-0.5">
-                          Landlord: {r.landlord?.name || 'Unknown'}
-                          {r.property?.city ? ` · ${r.property.city}` : ''}
+                    <td className="px-4 py-3.5 align-top overflow-hidden">
+                      {r.property?._id ? (
+                        <Link
+                          to={`/admin/properties/${r.property._id}`}
+                          className="font-semibold text-ink hover:text-lease-600 hover:underline block truncate"
+                          title={r.property.title}
+                        >
+                          {r.property.title || 'Unknown Property'}
+                        </Link>
+                      ) : (
+                        <div className="font-semibold text-ink truncate">
+                          {r.property?.title || 'Unknown Property'}
                         </div>
+                      )}
+                      <div
+                        className="text-xs text-text-muted truncate mt-0.5"
+                        title={`Landlord: ${r.landlord?.name || 'Unknown'}${r.property?.city ? ` · ${r.property.city}` : ''}`}
+                      >
+                        Landlord: {r.landlord?.name || 'Unknown'}
+                        {r.property?.city ? ` · ${r.property.city}` : ''}
                       </div>
                     </td>
 
-                    <td className="px-4 py-3.5 align-top max-w-[180px]">
-                      <div className="min-w-0">
-                        {r.tenant?._id ? (
-                          <Link
-                            to={`/admin/users/${r.tenant._id}`}
-                            className="font-medium text-ink hover:text-lease-600 hover:underline block truncate"
-                            title={r.tenant.name}
-                          >
-                            {r.tenant.name || 'Unknown'}
-                          </Link>
-                        ) : (
-                          <div className="font-medium text-ink truncate">
-                            {r.tenant?.name || 'Unknown'}
-                          </div>
-                        )}
-                        {r.tenant?.email && (
-                          <div className="text-xs text-text-muted truncate mt-0.5" title={r.tenant.email}>
-                            {r.tenant.email}
-                          </div>
-                        )}
-                      </div>
+                    <td className="px-4 py-3.5 align-top overflow-hidden">
+                      {r.tenant?._id ? (
+                        <Link
+                          to={`/admin/users/${r.tenant._id}`}
+                          className="font-medium text-ink hover:text-lease-600 hover:underline block truncate"
+                          title={r.tenant.name}
+                        >
+                          {r.tenant.name || 'Unknown'}
+                        </Link>
+                      ) : (
+                        <div className="font-medium text-ink truncate">
+                          {r.tenant?.name || 'Unknown'}
+                        </div>
+                      )}
+                      {r.tenant?.email && (
+                        <div className="text-xs text-text-muted truncate mt-0.5" title={r.tenant.email}>
+                          {r.tenant.email}
+                        </div>
+                      )}
                     </td>
 
-                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
-                      <div className="text-xs sm:text-sm font-medium text-ink">
+                    <td className="px-4 py-3.5 align-top overflow-hidden">
+                      <div className="text-xs font-medium text-ink truncate">
                         {fmtDate(r.startDate)} – {fmtDate(r.endDate)}
                       </div>
-                      <div className="text-xs text-text-muted mt-0.5">
-                        Requested {fmtDate(r.createdAt)}
+                      <div className="text-xs text-text-muted truncate mt-0.5">
+                        Req: {fmtDate(r.createdAt)}
                       </div>
                     </td>
 
-                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
-                      <div className="font-semibold text-ink">{money(r.monthlyRent)}/mo</div>
-                      <div className="text-xs text-text-muted mt-0.5">
-                        Deposit {money(r.securityDeposit)}
+                    <td className="px-4 py-3.5 align-top overflow-hidden">
+                      <div className="font-semibold text-ink truncate">{money(r.monthlyRent)}/mo</div>
+                      <div className="text-xs text-text-muted truncate mt-0.5">
+                        Dep: {money(r.securityDeposit)}
                       </div>
                     </td>
 
-                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                    <td className="px-4 py-3.5 align-top">
                       <StatusBadge status={statusLabel(r.status)} />
                     </td>
 
-                    <td className="px-4 py-3.5 align-top whitespace-nowrap text-right">
+                    <td className="px-4 py-3.5 align-top text-right">
                       <button
                         type="button"
                         onClick={() => setRequestToView(r)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-paper text-xs font-medium text-ink hover:bg-paper-card hover:border-lease-500/40 transition-colors cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-paper text-xs font-medium text-ink hover:bg-paper-card hover:border-lease-500/40 transition-colors cursor-pointer whitespace-nowrap"
                         title="View Request Details"
                       >
                         <Eye className="w-3.5 h-3.5 text-lease-600" />
@@ -451,7 +464,7 @@ const RentalRequestsManagement = () => {
       {/* Details Modal */}
       {requestToView && (
         <div
-          className="fixed inset-0 z-50 bg-ink-dark/45 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-lease-800/20 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setRequestToView(null)}
         >
           <div
@@ -478,7 +491,6 @@ const RentalRequestsManagement = () => {
             </div>
 
             <div className="p-6 space-y-5 overflow-y-auto scroll-thin">
-              {/* Property Title & Status */}
               <div className="flex flex-wrap justify-between items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -512,7 +524,6 @@ const RentalRequestsManagement = () => {
                 </div>
               </div>
 
-              {/* Financial & Schedule Metrics */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="rounded-xl bg-paper border border-border/70 p-3.5">
                   <p className="text-xs text-text-muted">Monthly Rent</p>
@@ -577,7 +588,6 @@ const RentalRequestsManagement = () => {
                 </div>
               )}
 
-              {/* Linked Parties */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-border">
                 <div className="rounded-xl bg-paper/70 border border-border/70 p-4 min-w-0">
                   <h5 className="font-semibold text-xs uppercase tracking-wider text-text-muted mb-2 flex items-center gap-1.5">
