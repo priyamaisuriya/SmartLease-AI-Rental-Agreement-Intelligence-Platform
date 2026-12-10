@@ -46,7 +46,7 @@ const LandingLayout = () => {
             <h4 className="font-serif font-medium text-paper mb-4">Platform</h4>
             <ul className="space-y-3 text-sm text-ink-muted">
               <li><Link to="/properties" className="hover:text-gold transition-colors">Find Properties</Link></li>
-              <li><Link to="/upload" className="hover:text-gold transition-colors">AI Analysis</Link></li>
+              <li><Link to="/analysis" className="hover:text-gold transition-colors">AI Analysis</Link></li>
               <li><Link to="/dashboard" className="hover:text-gold transition-colors">Tenant Dashboard</Link></li>
               <li><Link to="/landlord" className="hover:text-gold transition-colors">Landlord Portal</Link></li>
             </ul>
@@ -71,11 +71,11 @@ const LandingLayout = () => {
         </div>
         <div className="mx-auto max-w-7xl px-5 sm:px-8 mt-12 pt-8 border-t border-ink-line text-center text-xs text-ink-muted flex flex-col sm:flex-row justify-between items-center gap-4">
           <p>© 2026 SmartLease AI. All rights reserved.</p>
-          <div className="flex items-center gap-4">
+          {/* <div className="flex items-center gap-4">
             <a href="#" className="hover:text-gold transition-colors">Twitter</a>
             <a href="#" className="hover:text-gold transition-colors">LinkedIn</a>
             <a href="#" className="hover:text-gold transition-colors">GitHub</a>
-          </div>
+          </div> */}
         </div>
       </footer>
     </div>

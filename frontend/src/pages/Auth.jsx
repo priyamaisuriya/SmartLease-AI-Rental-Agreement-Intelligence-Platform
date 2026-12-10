@@ -162,9 +162,9 @@ const Auth = () => {
     if (
       name === 'email' &&
       value.trim().toLowerCase() !==
-        formData.email
-          .trim()
-          .toLowerCase()
+      formData.email
+        .trim()
+        .toLowerCase()
     ) {
       setOtpSent(false);
       setOtpVerified(false);
@@ -416,19 +416,19 @@ const Auth = () => {
 
         setSuccess(
           response.data?.message ||
-            'Verification OTP has been sent to your email.'
+          'Verification OTP has been sent to your email.'
         );
 
       } catch (err) {
         console.error(
           'Send registration OTP error:',
           err.response?.data ||
-            err.message
+          err.message
         );
 
         setError(
           err.response?.data?.message ||
-            'Unable to send OTP. Please try again.'
+          'Unable to send OTP. Please try again.'
         );
 
       } finally {
@@ -499,14 +499,14 @@ const Auth = () => {
         console.error(
           'Verify registration OTP error:',
           err.response?.data ||
-            err.message
+          err.message
         );
 
         setOtpVerified(false);
 
         setError(
           err.response?.data?.message ||
-            'Invalid OTP. Please try again.'
+          'Invalid OTP. Please try again.'
         );
 
       } finally {
@@ -587,19 +587,19 @@ const Auth = () => {
 
         setSuccess(
           response?.message ||
-            'Login OTP has been sent to your email.'
+          'Login OTP has been sent to your email.'
         );
 
       } catch (err) {
         console.error(
           'Login OTP error:',
           err.response?.data ||
-            err.message
+          err.message
         );
 
         setError(
           err.response?.data?.message ||
-            'Invalid email or password.'
+          'Invalid email or password.'
         );
 
       } finally {
@@ -694,13 +694,13 @@ const Auth = () => {
         console.error(
           'Verify login OTP error:',
           err.response?.data ||
-            err.message
+          err.message
         );
 
         setError(
           err.response?.data?.message ||
-            err.message ||
-            'Invalid OTP. Please try again.'
+          err.message ||
+          'Invalid OTP. Please try again.'
         );
 
       } finally {
@@ -819,13 +819,13 @@ const Auth = () => {
         console.error(
           'Registration error:',
           err.response?.data ||
-            err.message
+          err.message
         );
 
         setError(
           err.response?.data?.message ||
-            err.message ||
-            'Unable to create account. Please try again.'
+          err.message ||
+          'Unable to create account. Please try again.'
         );
 
       } finally {
@@ -954,11 +954,11 @@ const Auth = () => {
           <div>
 
             <p className="text-[21px] text-[#EDEBE3] font-serif font-medium m-0">
-              2 roles
+              2 Account Types
             </p>
 
             <p className="text-[11.5px] tracking-[0.02em] text-text-muted mt-1">
-              tenant · landlord
+              Landlord & Tenant
             </p>
 
           </div>
@@ -1006,11 +1006,10 @@ const Auth = () => {
 
             <button
               type="button"
-              className={`pb-3 text-[14.5px] font-sans transition-colors relative ${
-                isLogin
-                  ? 'text-ink font-semibold'
-                  : 'text-text-faint font-medium hover:text-ink'
-              }`}
+              className={`pb-3 text-[14.5px] font-sans transition-colors relative ${isLogin
+                ? 'text-ink font-semibold'
+                : 'text-text-faint font-medium hover:text-ink'
+                }`}
               onClick={() =>
                 handleModeChange('login')
               }
@@ -1027,11 +1026,10 @@ const Auth = () => {
 
             <button
               type="button"
-              className={`pb-3 text-[14.5px] font-sans transition-colors relative ${
-                !isLogin
-                  ? 'text-ink font-semibold'
-                  : 'text-text-faint font-medium hover:text-ink'
-              }`}
+              className={`pb-3 text-[14.5px] font-sans transition-colors relative ${!isLogin
+                ? 'text-ink font-semibold'
+                : 'text-text-faint font-medium hover:text-ink'
+                }`}
               onClick={() =>
                 handleModeChange('register')
               }
@@ -1170,11 +1168,11 @@ const Auth = () => {
                 <label className="block text-xs uppercase tracking-[0.08em] text-text-muted font-semibold m-0">
                   Password
                 </label>
-                {isLogin && (
+                {/* {isLogin && (
                   <Link to="/forgot-password" className="text-xs text-gold-deep hover:text-ink font-semibold">
                     Forgot password?
                   </Link>
-                )}
+                )} */}
               </div>
 
 
@@ -1341,27 +1339,24 @@ const Auth = () => {
                     onClick={() =>
                       setRole('tenant')
                     }
-                    className={`flex flex-col items-center gap-1.5 py-3 px-1 rounded-[3px] border bg-white transition-colors ${
-                      role === 'tenant'
-                        ? 'border-gold bg-gold/10'
-                        : 'border-border hover:border-gold-soft'
-                    }`}
+                    className={`flex flex-col items-center gap-1.5 py-3 px-1 rounded-[3px] border bg-white transition-colors ${role === 'tenant'
+                      ? 'border-gold bg-gold/10'
+                      : 'border-border hover:border-gold-soft'
+                      }`}
                   >
 
                     <User
-                      className={`w-4 h-4 ${
-                        role === 'tenant'
-                          ? 'text-gold-deep'
-                          : 'text-text-faint'
-                      }`}
+                      className={`w-4 h-4 ${role === 'tenant'
+                        ? 'text-gold-deep'
+                        : 'text-text-faint'
+                        }`}
                     />
 
                     <span
-                      className={`text-xs ${
-                        role === 'tenant'
-                          ? 'text-ink font-semibold'
-                          : 'text-text-faint font-medium'
-                      }`}
+                      className={`text-xs ${role === 'tenant'
+                        ? 'text-ink font-semibold'
+                        : 'text-text-faint font-medium'
+                        }`}
                     >
                       Tenant
                     </span>
@@ -1376,27 +1371,24 @@ const Auth = () => {
                     onClick={() =>
                       setRole('landlord')
                     }
-                    className={`flex flex-col items-center gap-1.5 py-3 px-1 rounded-[3px] border bg-white transition-colors ${
-                      role === 'landlord'
-                        ? 'border-gold bg-gold/10'
-                        : 'border-border hover:border-gold-soft'
-                    }`}
+                    className={`flex flex-col items-center gap-1.5 py-3 px-1 rounded-[3px] border bg-white transition-colors ${role === 'landlord'
+                      ? 'border-gold bg-gold/10'
+                      : 'border-border hover:border-gold-soft'
+                      }`}
                   >
 
                     <Briefcase
-                      className={`w-4 h-4 ${
-                        role === 'landlord'
-                          ? 'text-gold-deep'
-                          : 'text-text-faint'
-                      }`}
+                      className={`w-4 h-4 ${role === 'landlord'
+                        ? 'text-gold-deep'
+                        : 'text-text-faint'
+                        }`}
                     />
 
                     <span
-                      className={`text-xs ${
-                        role === 'landlord'
-                          ? 'text-ink font-semibold'
-                          : 'text-text-faint font-medium'
-                      }`}
+                      className={`text-xs ${role === 'landlord'
+                        ? 'text-ink font-semibold'
+                        : 'text-text-faint font-medium'
+                        }`}
                     >
                       Landlord
                     </span>
@@ -1672,8 +1664,7 @@ const Auth = () => {
 
                   <Link
                     to="/forgot-password"
-                    className="text-[12.5px] text-[#8A7658] hover:text-gold-deep transition-colors"
-                  >
+                    className="text-xs text-gold-deep hover:text-ink font-semibold">
                     Forgot password?
                   </Link>
 
@@ -1689,43 +1680,43 @@ const Auth = () => {
             {(!isLogin ||
               !loginOtpSent) && (
 
-              <button
-                type="submit"
-                disabled={
-                  loading ||
-                  otpLoading ||
-                  (!isLogin &&
-                    !otpVerified)
-                }
-                className="w-full flex items-center justify-center gap-2 p-[13px] bg-ink hover:bg-ink-dark disabled:opacity-60 disabled:cursor-not-allowed text-paper-card text-[14.5px] font-semibold rounded-[3px] mt-1 transition-all active:scale-[0.99] group"
-              >
+                <button
+                  type="submit"
+                  disabled={
+                    loading ||
+                    otpLoading ||
+                    (!isLogin &&
+                      !otpVerified)
+                  }
+                  className="w-full flex items-center justify-center gap-2 p-[13px] bg-ink hover:bg-ink-dark disabled:opacity-60 disabled:cursor-not-allowed text-paper-card text-[14.5px] font-semibold rounded-[3px] mt-1 transition-all active:scale-[0.99] group"
+                >
 
-                {loading ||
-                loginOtpLoading ||
-                otpLoading
+                  {loading ||
+                    loginOtpLoading ||
+                    otpLoading
 
-                  ? isLogin
-                    ? 'Sending OTP...'
-                    : 'Creating account...'
+                    ? isLogin
+                      ? 'Sending OTP...'
+                      : 'Creating account...'
 
-                  : isLogin
-                    ? 'Continue'
-                    : otpVerified
-                      ? 'Create account'
-                      : 'Verify email first'}
+                    : isLogin
+                      ? 'Continue'
+                      : otpVerified
+                        ? 'Create account'
+                        : 'Verify email first'}
 
 
-                {!loading &&
-                  !loginOtpLoading &&
-                  !otpLoading && (
+                  {!loading &&
+                    !loginOtpLoading &&
+                    !otpLoading && (
 
-                    <Check className="w-4 h-4 text-paper-card group-hover:translate-x-0.5 transition-transform" />
+                      <Check className="w-4 h-4 text-paper-card group-hover:translate-x-0.5 transition-transform" />
 
-                  )}
+                    )}
 
-              </button>
+                </button>
 
-            )}
+              )}
 
           </form>
 
