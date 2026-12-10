@@ -753,7 +753,7 @@ const processMockPayment = async (req, res) => {
       await User.findById(
         payment.tenant
       ).select(
-        'name email'
+        'name email notificationPreferences'
       );
 
 
@@ -923,61 +923,63 @@ const processMockPayment = async (req, res) => {
         // SEND INVOICE EMAIL
         // ====================================================
 
-        try {
+        if (tenant.notificationPreferences?.emailNotifications !== false) {
+          try {
 
-          await sendInvoiceEmail({
+            await sendInvoiceEmail({
 
-            email:
-              tenant.email,
+              email:
+                tenant.email,
 
-            tenantName:
-              tenant.name || 'Tenant',
+              tenantName:
+                tenant.name || 'Tenant',
 
-            invoiceNumber:
-              invoice.invoiceNumber,
+              invoiceNumber:
+                invoice.invoiceNumber,
 
-            propertyTitle:
-              property.title ||
-              'Rental Property',
+              propertyTitle:
+                property.title ||
+                'Rental Property',
 
-            transactionId:
-              payment.transactionId,
+              transactionId:
+                payment.transactionId,
 
-            totalAmount:
-              payment.amount,
+              totalAmount:
+                payment.amount,
 
-            paymentMethod:
-              payment.paymentMethod,
+              paymentMethod:
+                payment.paymentMethod,
 
-            invoicePath:
-              invoice.filePath
+              invoicePath:
+                invoice.filePath
 
-          });
-
-
-          payment.invoiceEmailSentAt =
-            new Date();
+            });
 
 
-          await payment.save();
+            payment.invoiceEmailSentAt =
+              new Date();
 
 
-          invoiceEmailSent =
-            true;
+            await payment.save();
 
 
-          console.log(
-            'Invoice email sent to:',
-            tenant.email
-          );
+            invoiceEmailSent =
+              true;
 
-        } catch (emailError) {
 
-          console.error(
-            'Invoice email error:',
-            emailError
-          );
+            console.log(
+              'Invoice email sent to:',
+              tenant.email
+            );
 
+          } catch (emailError) {
+
+            console.error(
+              'Invoice email error:',
+              emailError
+            );
+
+          }
         }
 
       } catch (invoiceError) {

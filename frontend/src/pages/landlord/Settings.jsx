@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Save, Loader2 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
-
-const NOTIFICATION_SETTINGS_KEY =
-  'smartlease_landlord_notification_settings';
 
 const DEFAULT_SETTINGS = {
   rentalRequests: true,
@@ -11,24 +9,16 @@ const DEFAULT_SETTINGS = {
 };
 
 const Settings = () => {
-  const [settings, setSettings] = useState(() => {
-    try {
-      const saved = localStorage.getItem(
-        NOTIFICATION_SETTINGS_KEY
-      );
+  const { user, refreshUser } = useAuth();
 
-      return saved
-        ? {
-          ...DEFAULT_SETTINGS,
-          ...JSON.parse(saved),
-        }
-        : DEFAULT_SETTINGS;
-    } catch {
-      return DEFAULT_SETTINGS;
-    }
+  const [settings, setSettings] = useState({
+    rentalRequests: user?.notificationPreferences?.rentalRequests ?? DEFAULT_SETTINGS.rentalRequests,
+    agreementAlerts: user?.notificationPreferences?.agreementReminders ?? DEFAULT_SETTINGS.agreementAlerts,
   });
 
   const [saved, setSaved] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsError, setSettingsError] = useState('');
 
   const [security, setSecurity] = useState({
     currentPassword: '',
@@ -39,27 +29,45 @@ const Settings = () => {
   const [passwordSuccess, setPasswordSuccess] = useState('');
 
   useEffect(() => {
-    setSaved(false);
-  }, [settings]);
+    if (user?.notificationPreferences) {
+      setSettings({
+        rentalRequests: user.notificationPreferences.rentalRequests ?? true,
+        agreementAlerts: user.notificationPreferences.agreementReminders ?? true,
+      });
+    }
+  }, [user]);
 
   const handleNotificationChange = (field) => {
+    setSaved(false);
+    setSettingsError('');
     setSettings((current) => ({
       ...current,
       [field]: !current[field],
     }));
   };
 
-  const handleSave = () => {
-    localStorage.setItem(
-      NOTIFICATION_SETTINGS_KEY,
-      JSON.stringify(settings)
-    );
+  const handleSave = async () => {
+    if (!user?._id) return;
 
-    setSaved(true);
-
-    setTimeout(() => {
-      setSaved(false);
-    }, 3000);
+    try {
+      setSavingSettings(true);
+      setSettingsError('');
+      await api.put(`/users/${user._id}`, {
+        notificationPreferences: {
+          rentalRequests: settings.rentalRequests,
+          agreementReminders: settings.agreementAlerts,
+        },
+      });
+      await refreshUser();
+      setSaved(true);
+      setTimeout(() => {
+        setSaved(false);
+      }, 3000);
+    } catch (err) {
+      setSettingsError(err.response?.data?.message || 'Failed to save notification preferences.');
+    } finally {
+      setSavingSettings(false);
+    }
   };
 
   const handleChangePassword = async (e) => {
@@ -87,11 +95,28 @@ const Settings = () => {
     }
   };
 
-  const handleReset = () => {
+  const handleReset = async () => {
     if (window.confirm("Are you sure you want to reset all settings to their default values?")) {
-      localStorage.removeItem(NOTIFICATION_SETTINGS_KEY);
       setSettings(DEFAULT_SETTINGS);
       setSecurity({ currentPassword: '', newPassword: '' });
+      if (user?._id) {
+        try {
+          setSavingSettings(true);
+          await api.put(`/users/${user._id}`, {
+            notificationPreferences: {
+              rentalRequests: DEFAULT_SETTINGS.rentalRequests,
+              agreementReminders: DEFAULT_SETTINGS.agreementAlerts,
+            },
+          });
+          await refreshUser();
+          setSaved(true);
+          setTimeout(() => setSaved(false), 3000);
+        } catch (err) {
+          setSettingsError(err.response?.data?.message || 'Failed to reset notification preferences.');
+        } finally {
+          setSavingSettings(false);
+        }
+      }
     }
   };
 
@@ -116,19 +141,26 @@ const Settings = () => {
           <button
             type="button"
             onClick={handleSave}
-            className="flex items-center gap-2 px-4 py-2 bg-lease-600 text-white rounded-lg text-sm font-medium hover:bg-lease-700 transition-colors"
+            disabled={savingSettings}
+            className="flex items-center gap-2 px-4 py-2 bg-lease-600 text-white rounded-lg text-sm font-medium hover:bg-lease-700 transition-colors disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
-            <span>Save Changes</span>
+            <span>{savingSettings ? 'Saving...' : 'Save Changes'}</span>
           </button>
         </div>
       </div>
 
-      {/* SUCCESS MESSAGE */}
+      {/* SUCCESS / ERROR MESSAGE */}
       {saved && (
         <div className="bg-green-50 border border-green-200 text-green-700 rounded-lg px-4 py-3 text-sm flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
           Notification preferences saved successfully.
+        </div>
+      )}
+
+      {settingsError && (
+        <div className="bg-risk-red-bg border border-risk-red/30 text-risk-red rounded-lg px-4 py-3 text-sm">
+          {settingsError}
         </div>
       )}
 

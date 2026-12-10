@@ -1,13 +1,44 @@
 const Notification = require('../models/Notification');
 const User = require('../models/User');
 
+const isNotificationEnabled = (prefs, type) => {
+    if (!prefs) {
+        return type !== 'ai_analysis';
+    }
+
+    if (type === 'rental_request' || type === 'rental_update') {
+        return prefs.rentalRequests !== false;
+    }
+
+    if (type === 'agreement_update' || type === 'reminder') {
+        return prefs.agreementReminders !== false;
+    }
+
+    if (type === 'ai_analysis') {
+        return prefs.aiAnalysis === true;
+    }
+
+    return true;
+};
+
 /**
  * Creates a notification in the database.
- * Prevents duplicates by checking if a similar notification exists recently (e.g. within 1 hour).
+ * Respects user notification preferences and prevents duplicates within 1 hour.
  */
 const createNotification = async (data) => {
     try {
         const { user, title, message, type, link, relatedEntityModel, relatedEntityId } = data;
+        const resolvedType = type || 'system';
+
+        if (user) {
+            const recipient = await User.findById(user)
+                .select('notificationPreferences')
+                .lean();
+
+            if (!isNotificationEnabled(recipient?.notificationPreferences, resolvedType)) {
+                return null;
+            }
+        }
 
         // Check for duplicates within the last hour
         const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
@@ -26,7 +57,7 @@ const createNotification = async (data) => {
             user,
             title,
             message,
-            type: type || 'system',
+            type: resolvedType,
             link,
             relatedEntityModel,
             relatedEntityId

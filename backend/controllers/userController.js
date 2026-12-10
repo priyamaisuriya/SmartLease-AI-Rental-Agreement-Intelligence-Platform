@@ -285,7 +285,8 @@ const updateUser = async (req, res) => {
         email,
         role,
         phone,
-        password
+        password,
+        notificationPreferences
     } = req.body;
 
     try {
@@ -320,6 +321,27 @@ const updateUser = async (req, res) => {
 
 
         const userFields = {};
+
+        if (notificationPreferences && typeof notificationPreferences === 'object') {
+            const existingPrefs = targetUser.notificationPreferences?.toObject
+                ? targetUser.notificationPreferences.toObject()
+                : (targetUser.notificationPreferences || {});
+
+            const nextPrefs = {
+                emailNotifications: existingPrefs.emailNotifications ?? true,
+                rentalRequests: existingPrefs.rentalRequests ?? true,
+                agreementReminders: existingPrefs.agreementReminders ?? true,
+                aiAnalysis: existingPrefs.aiAnalysis ?? false,
+            };
+
+            for (const key of ['emailNotifications', 'rentalRequests', 'agreementReminders', 'aiAnalysis']) {
+                if (typeof notificationPreferences[key] === 'boolean') {
+                    nextPrefs[key] = notificationPreferences[key];
+                }
+            }
+
+            userFields.notificationPreferences = nextPrefs;
+        }
 
 
         // ========================================================

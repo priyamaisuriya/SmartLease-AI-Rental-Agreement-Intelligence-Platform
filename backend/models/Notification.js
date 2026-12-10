@@ -18,7 +18,7 @@ const NotificationSchema = new mongoose.Schema(
         },
         type: {
             type: String,
-            enum: ['rental_request', 'rental_update', 'agreement_update', 'payment_update', 'system', 'reminder', 'chat_message'],
+            enum: ['rental_request', 'rental_update', 'agreement_update', 'payment_update', 'ai_analysis', 'system', 'reminder', 'chat_message'],
             default: 'system',
         },
         isRead: {

@@ -21,6 +21,10 @@ const {
     createActivityLog
 } = require('../services/activityLogService');
 
+const {
+    createNotification
+} = require('../services/notificationService');
+
 
 // =====================================================
 // RECORD AI USAGE
@@ -181,6 +185,18 @@ const summarizeAgreement = async (
             },
             req,
             status: 'success'
+        });
+
+        await createNotification({
+            user: req.user.id,
+            title: 'AI Summary Ready',
+            message: `Your AI summary for "${agreement.title || agreement.originalFileName || 'Rental Agreement'}" is ready.`,
+            type: 'ai_analysis',
+            link: req.user.role === 'landlord'
+                ? `/landlord/analysis/${agreement._id}`
+                : `/analysis/${agreement._id}`,
+            relatedEntityModel: 'Agreement',
+            relatedEntityId: agreement._id
         });
 
         return res.json({
@@ -432,6 +448,18 @@ const analyzeAgreementRisks = async (
             },
             req,
             status: 'success'
+        });
+
+        await createNotification({
+            user: req.user.id,
+            title: 'AI Risk Analysis Ready',
+            message: `Risk analysis for "${agreement.title || agreement.originalFileName || 'Rental Agreement'}" is complete.`,
+            type: 'ai_analysis',
+            link: req.user.role === 'landlord'
+                ? `/landlord/analysis/${agreement._id}`
+                : `/analysis/${agreement._id}`,
+            relatedEntityModel: 'Agreement',
+            relatedEntityId: agreement._id
         });
 
         return res.json({

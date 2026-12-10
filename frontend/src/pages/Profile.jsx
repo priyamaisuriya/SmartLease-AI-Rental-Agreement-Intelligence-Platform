@@ -2,6 +2,43 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
+const PREF_ITEMS = [
+  {
+    key: 'emailNotifications',
+    label: 'Email Notifications',
+    desc: 'Receive invoice and account notification emails',
+    defaultOn: true,
+  },
+  {
+    key: 'rentalRequests',
+    label: 'Rental Request Notifications',
+    desc: 'Know when a landlord responds to your request',
+    defaultOn: true,
+  },
+  {
+    key: 'agreementReminders',
+    label: 'Agreement Reminders',
+    desc: 'Reminders for agreements, rent, and renewals',
+    defaultOn: true,
+  },
+  {
+    key: 'aiAnalysis',
+    label: 'AI Analysis Notifications',
+    desc: 'Get notified when an AI analysis finishes processing',
+    defaultOn: false,
+  },
+];
+
+const getPrefsFromUser = (userObj) => {
+  const saved = userObj?.notificationPreferences || {};
+  return {
+    emailNotifications: saved.emailNotifications ?? true,
+    rentalRequests: saved.rentalRequests ?? true,
+    agreementReminders: saved.agreementReminders ?? true,
+    aiAnalysis: saved.aiAnalysis ?? false,
+  };
+};
+
 const Profile = () => {
   const { user, refreshUser, logout } = useAuth();
 
@@ -11,32 +48,10 @@ const Profile = () => {
     phone: '',
   });
 
-  const [prefs, setPrefs] = useState([
-    {
-      id: 1,
-      label: 'Email Notifications',
-      desc: 'Get updates about your account by email',
-      on: true,
-    },
-    {
-      id: 2,
-      label: 'Rental Request Notifications',
-      desc: 'Know when a landlord responds to your request',
-      on: true,
-    },
-    {
-      id: 3,
-      label: 'Agreement Reminders',
-      desc: 'Reminders for rent, notice periods, and renewals',
-      on: true,
-    },
-    {
-      id: 4,
-      label: 'AI Analysis Notifications',
-      desc: 'Get notified when an analysis finishes processing',
-      on: false,
-    },
-  ]);
+  const [prefOverrides, setPrefOverrides] = useState(null);
+  const [savingPrefs, setSavingPrefs] = useState(false);
+  const [prefMessage, setPrefMessage] = useState('');
+  const [prefError, setPrefError] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -121,17 +136,41 @@ const Profile = () => {
     }
   };
 
-  const togglePref = (id) => {
-    setPrefs((prev) =>
-      prev.map((p) =>
-        p.id === id
-          ? {
-            ...p,
-            on: !p.on,
-          }
-          : p
-      )
-    );
+  const activePrefs = prefOverrides || getPrefsFromUser(user);
+
+  const togglePref = async (key) => {
+    if (!user?._id || savingPrefs) {
+      return;
+    }
+
+    const previous = activePrefs;
+    const nextPrefs = {
+      ...previous,
+      [key]: !previous[key],
+    };
+
+    setPrefOverrides(nextPrefs);
+    setPrefError('');
+    setPrefMessage('');
+
+    try {
+      setSavingPrefs(true);
+      await api.put(`/users/${user._id}`, {
+        notificationPreferences: nextPrefs,
+      });
+      await refreshUser();
+      setPrefOverrides(null);
+      setPrefMessage('Notification preferences saved.');
+    } catch (err) {
+      console.error('Notification preference update error:', err);
+      setPrefOverrides(previous);
+      setPrefError(
+        err.response?.data?.message ||
+        'Failed to save notification preferences.'
+      );
+    } finally {
+      setSavingPrefs(false);
+    }
   };
 
   const getInitials = () => {
@@ -543,45 +582,67 @@ const Profile = () => {
 
           {/* Notification Preferences */}
           <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
-            <p className="font-display text-base font-semibold text-ink">
-              Notification preferences
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-display text-base font-semibold text-ink">
+                Notification preferences
+              </p>
+              {savingPrefs && (
+                <span className="text-xs text-text-muted">Saving...</span>
+              )}
+            </div>
 
             <p className="mt-1 text-xs text-text-faint">
-              These preferences are currently stored for this session only.
+              Saved to your account. Turning a preference off stops those alerts from being sent.
             </p>
 
+            {prefMessage && (
+              <div className="mt-3 rounded-lg border border-good-500/30 bg-good-50 px-3 py-2 text-xs font-medium text-good-700">
+                {prefMessage}
+              </div>
+            )}
+
+            {prefError && (
+              <div className="mt-3 rounded-lg border border-risk-red/30 bg-risk-red-bg px-3 py-2 text-xs font-medium text-risk-red">
+                {prefError}
+              </div>
+            )}
+
             <div className="mt-4 space-y-4">
-              {prefs.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between gap-4"
-                >
-                  <div>
-                    <p className="text-sm font-medium text-ink">
-                      {p.label}
-                    </p>
-
-                    <p className="text-xs text-text-faint">
-                      {p.desc}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => togglePref(p.id)}
-                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${p.on
-                        ? 'bg-lease-600'
-                        : 'bg-border'
-                      }`}
+              {PREF_ITEMS.map((item) => {
+                const isOn = activePrefs[item.key];
+                return (
+                  <div
+                    key={item.key}
+                    className="flex items-center justify-between gap-4"
                   >
-                    <span
-                      className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${p.on ? 'translate-x-4' : ''
+                    <div>
+                      <p className="text-sm font-medium text-ink">
+                        {item.label}
+                      </p>
+
+                      <p className="text-xs text-text-faint">
+                        {item.desc}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={savingPrefs}
+                      onClick={() => togglePref(item.key)}
+                      aria-pressed={isOn}
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 cursor-pointer ${isOn
+                          ? 'bg-lease-600'
+                          : 'bg-border'
                         }`}
-                    />
-                  </button>
-                </div>
-              ))}
+                    >
+                      <span
+                        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${isOn ? 'translate-x-4' : ''
+                          }`}
+                      />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

@@ -53,6 +53,24 @@ const UserSchema = new mongoose.Schema({
   resetPasswordExpires: {
     type: Date,
   },
+  notificationPreferences: {
+    emailNotifications: {
+      type: Boolean,
+      default: true,
+    },
+    rentalRequests: {
+      type: Boolean,
+      default: true,
+    },
+    agreementReminders: {
+      type: Boolean,
+      default: true,
+    },
+    aiAnalysis: {
+      type: Boolean,
+      default: false,
+    },
+  },
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', UserSchema);
