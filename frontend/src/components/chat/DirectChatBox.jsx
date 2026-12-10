@@ -17,9 +17,27 @@ import {
   ExternalLink,
   Sparkles,
   MessageCircle,
+  Paperclip,
+  Image as ImageIcon,
+  FileText,
+  Download,
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+
+const API_ORIGIN = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+const formatFileSize = (bytes) => {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const resolveAttachmentUrl = (url) => {
+  if (!url) return '';
+  if (url.startsWith('http') || url.startsWith('blob:')) return url;
+  return `${API_ORIGIN}${url}`;
+};
 
 const TENANT_QUICK_REPLIES = [
   'Hello! Is this property still available for rent?',
@@ -63,6 +81,10 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
 
   const messagesEndRef = useRef(null);
   const pollIntervalRef = useRef(null);
+  const photoInputRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  const [selectedAttachment, setSelectedAttachment] = useState(null);
 
   const myUserId = user?._id || user?.id;
 
@@ -212,9 +234,44 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
   }, [activeConversation?._id]);
 
   // ----------------------------------------------------
+  // ATTACHMENT HANDLERS
+  // ----------------------------------------------------
+  const clearSelectedAttachment = () => {
+    if (selectedAttachment?.previewUrl) {
+      URL.revokeObjectURL(selectedAttachment.previewUrl);
+    }
+    setSelectedAttachment(null);
+  };
+
+  const handleAttachmentSelect = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (file.size > 10 * 1024 * 1024) {
+      alert('File size must be 10 MB or less.');
+      return;
+    }
+
+    if (selectedAttachment?.previewUrl) {
+      URL.revokeObjectURL(selectedAttachment.previewUrl);
+    }
+
+    const isImage = file.type.startsWith('image/');
+    const previewUrl = isImage ? URL.createObjectURL(file) : null;
+
+    setSelectedAttachment({
+      file,
+      previewUrl,
+      isImage,
+    });
+  };
+
+  // ----------------------------------------------------
   // SELECT A CONVERSATION
   // ----------------------------------------------------
   const handleSelectConversation = (conv) => {
+    clearSelectedAttachment();
     setActiveConversation(conv);
     setMobileChatOpen(true);
     fetchMessages(conv._id);
@@ -225,11 +282,16 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
   // SEND MESSAGE
   // ----------------------------------------------------
   const handleSendMessage = async (customText = null) => {
-    const textToSend = typeof customText === 'string' ? customText : inputText;
-    if (!textToSend.trim() || !activeConversation?._id || sending) return;
+    const isQuickReply = typeof customText === 'string';
+    const textToSend = isQuickReply ? customText : inputText;
+    const attachmentToSend = isQuickReply ? null : selectedAttachment;
+
+    if ((!textToSend.trim() && !attachmentToSend) || !activeConversation?._id || sending) {
+      return;
+    }
 
     const trimmed = textToSend.trim();
-    if (typeof customText !== 'string') {
+    if (!isQuickReply) {
       setInputText('');
     }
 
@@ -245,6 +307,17 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
       },
       recipient: activeConversation.otherParticipant,
       text: trimmed,
+      ...(attachmentToSend
+        ? {
+            attachment: {
+              url: attachmentToSend.previewUrl || '',
+              originalName: attachmentToSend.file.name,
+              mimeType: attachmentToSend.file.type,
+              size: attachmentToSend.file.size,
+              kind: attachmentToSend.isImage ? 'image' : 'file',
+            },
+          }
+        : {}),
       read: false,
       createdAt: new Date().toISOString(),
       isOptimistic: true,
@@ -255,12 +328,32 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
 
     try {
       setSending(true);
-      const res = await api.post(
-        `/chat/conversations/${activeConversation._id}/messages`,
-        { text: trimmed }
-      );
+      let res;
+
+      if (attachmentToSend) {
+        const formData = new FormData();
+        formData.append('attachment', attachmentToSend.file);
+        if (trimmed) {
+          formData.append('text', trimmed);
+        }
+        res = await api.post(
+          `/chat/conversations/${activeConversation._id}/messages`,
+          formData
+        );
+        clearSelectedAttachment();
+      } else {
+        res = await api.post(
+          `/chat/conversations/${activeConversation._id}/messages`,
+          { text: trimmed }
+        );
+      }
 
       const serverMsg = res.data?.message;
+      const previewLabel =
+        res.data?.conversation?.lastMessage ||
+        trimmed ||
+        (attachmentToSend?.isImage ? '📷 Photo' : `📎 ${attachmentToSend?.file?.name || 'Attachment'}`);
+
       if (serverMsg) {
         setMessages((prev) =>
           prev.map((m) => (m._id === tempId ? serverMsg : m))
@@ -269,7 +362,7 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
 
       setActiveConversation((prev) => ({
         ...prev,
-        lastMessage: trimmed,
+        lastMessage: previewLabel,
         lastMessageAt: new Date().toISOString(),
       }));
 
@@ -278,7 +371,7 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
           c._id === activeConversation._id
             ? {
                 ...c,
-                lastMessage: trimmed,
+                lastMessage: previewLabel,
                 lastMessageAt: new Date().toISOString(),
               }
             : c
@@ -772,9 +865,55 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
                                   : 'bg-white text-ink border border-border rounded-bl-xs'
                               }`}
                             >
-                              <p className="leading-relaxed whitespace-pre-wrap break-words">
-                                {msg.text}
-                              </p>
+                              {msg.attachment?.url && (
+                                <div className={msg.text ? 'mb-2' : ''}>
+                                  {msg.attachment.kind === 'image' || msg.attachment.mimeType?.startsWith('image/') ? (
+                                    <a
+                                      href={resolveAttachmentUrl(msg.attachment.url)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block overflow-hidden rounded-xl"
+                                    >
+                                      <img
+                                        src={resolveAttachmentUrl(msg.attachment.url)}
+                                        alt={msg.attachment.originalName || 'Uploaded photo'}
+                                        className="max-h-60 w-auto rounded-xl object-cover border border-black/10"
+                                      />
+                                    </a>
+                                  ) : (
+                                    <a
+                                      href={resolveAttachmentUrl(msg.attachment.url)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      download={msg.attachment.originalName || true}
+                                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2 border transition-colors ${
+                                        isMine
+                                          ? 'bg-white/10 border-white/15 text-[#EDEBE3] hover:bg-white/15'
+                                          : 'bg-paper border-border text-ink hover:bg-gray-100'
+                                      }`}
+                                    >
+                                      <FileText className="w-4 h-4 shrink-0 text-gold" />
+                                      <div className="min-w-0 flex-1">
+                                        <p className="text-xs font-medium truncate">
+                                          {msg.attachment.originalName || 'Document'}
+                                        </p>
+                                        {msg.attachment.size ? (
+                                          <p className={`text-[10px] ${isMine ? 'text-gray-300' : 'text-ink-muted'}`}>
+                                            {formatFileSize(msg.attachment.size)}
+                                          </p>
+                                        ) : null}
+                                      </div>
+                                      <Download className="w-4 h-4 shrink-0 opacity-80" />
+                                    </a>
+                                  )}
+                                </div>
+                              )}
+
+                              {msg.text && (
+                                <p className="leading-relaxed whitespace-pre-wrap break-words">
+                                  {msg.text}
+                                </p>
+                              )}
 
                               <div
                                 className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${
@@ -822,13 +961,83 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
 
               {/* MESSAGE INPUT BAR */}
               <div className="w-full min-w-0 p-3 sm:p-4 bg-white border-t border-border shrink-0">
+                {selectedAttachment && (
+                  <div className="mb-2.5 flex items-center justify-between gap-3 rounded-xl border border-border bg-paper px-3 py-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {selectedAttachment.isImage && selectedAttachment.previewUrl ? (
+                        <img
+                          src={selectedAttachment.previewUrl}
+                          alt={selectedAttachment.file.name}
+                          className="h-10 w-10 rounded-lg object-cover border border-border shrink-0"
+                        />
+                      ) : (
+                        <div className="h-10 w-10 rounded-lg bg-gold/15 text-gold flex items-center justify-center shrink-0">
+                          <FileText className="w-5 h-5" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-ink truncate">
+                          {selectedAttachment.file.name}
+                        </p>
+                        <p className="text-[11px] text-ink-muted">
+                          {formatFileSize(selectedAttachment.file.size)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={clearSelectedAttachment}
+                      className="p-1 text-ink-muted hover:text-ink rounded-lg hover:bg-white cursor-pointer"
+                      title="Remove attachment"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     handleSendMessage();
                   }}
-                  className="flex items-center gap-2.5 w-full min-w-0"
+                  className="flex items-center gap-2 w-full min-w-0"
                 >
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={handleAttachmentSelect}
+                    className="hidden"
+                  />
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.doc,.docx,.txt,.csv,.xls,.xlsx"
+                    onChange={handleAttachmentSelect}
+                    className="hidden"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => photoInputRef.current?.click()}
+                    disabled={sending}
+                    className="shrink-0 p-2.5 rounded-xl border border-border bg-paper text-ink-muted hover:text-ink hover:border-gold transition-colors disabled:opacity-40 cursor-pointer"
+                    title="Upload photo"
+                  >
+                    <ImageIcon className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={sending}
+                    className="shrink-0 p-2.5 rounded-xl border border-border bg-paper text-ink-muted hover:text-ink hover:border-gold transition-colors disabled:opacity-40 cursor-pointer"
+                    title="Upload file"
+                  >
+                    <Paperclip className="w-4 h-4" />
+                  </button>
+
                   <input
                     type="text"
                     value={inputText}
@@ -840,7 +1049,7 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
 
                   <button
                     type="submit"
-                    disabled={!inputText.trim() || sending}
+                    disabled={(!inputText.trim() && !selectedAttachment) || sending}
                     className="shrink-0 px-4 py-2.5 bg-gradient-to-r from-ink-dark to-[#101a2e] text-white rounded-xl font-medium text-xs sm:text-sm flex items-center gap-2 hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition-all cursor-pointer"
                   >
                     <span>Send</span>

@@ -6,9 +6,11 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 
 const User = require('../models/User');
+const Rental = require('../models/Rental');
 const { getJwtSecret } = require('../utils/jwtSecret');
 const { getSettings } = require('../services/settingsService');
 const { notifyAdmins } = require('../services/notificationService');
+const { createActivityLog } = require('../services/activityLogService');
 const EmailVerification = require('../models/EmailVerification');
 const auth = require('../middleware/auth');
 
@@ -987,6 +989,89 @@ router.put(
       console.error('Change password error:', err.message);
       return res.status(500).json({
         message: 'Unable to change password. Please try again later.'
+      });
+    }
+  }
+);
+
+
+// ============================================================
+// DELETE / DEACTIVATE OWN ACCOUNT
+// DELETE /api/auth/delete-account
+// PROTECTED
+// ============================================================
+
+router.delete(
+  '/delete-account',
+  auth,
+  async (req, res) => {
+    try {
+      const { password } = req.body || {};
+
+      if (!password) {
+        return res.status(400).json({
+          message: 'Password is required to delete your account.'
+        });
+      }
+
+      const user = await User.findById(req.user.id);
+      if (!user) {
+        return res.status(404).json({ message: 'User not found.' });
+      }
+
+      if (user.role === 'admin') {
+        return res.status(400).json({
+          message: 'Administrators cannot delete their own account.'
+        });
+      }
+
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) {
+        return res.status(400).json({
+          message: 'Incorrect password.'
+        });
+      }
+
+      const activeRental = await Rental.exists({
+        $or: [
+          { tenant: user._id },
+          { landlord: user._id }
+        ],
+        status: { $in: Rental.CONFIRMED_STATUSES }
+      });
+
+      if (activeRental) {
+        return res.status(400).json({
+          message: 'Cannot delete account while you have an active or confirmed rental.'
+        });
+      }
+
+      user.isActive = false;
+      await user.save();
+
+      await createActivityLog({
+        userId: user._id,
+        action: 'USER_ACCOUNT_DELETED',
+        module: 'AUTH',
+        description: `${user.role} deactivated their own account`,
+        targetType: 'User',
+        targetId: user._id,
+        metadata: {
+          role: user.role,
+          email: user.email
+        },
+        req,
+        status: 'success'
+      });
+
+      return res.status(200).json({
+        message: 'Your account has been deleted.'
+      });
+
+    } catch (err) {
+      console.error('Delete account error:', err.message);
+      return res.status(500).json({
+        message: 'Unable to delete account. Please try again later.'
       });
     }
   }

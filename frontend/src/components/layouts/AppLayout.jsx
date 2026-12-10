@@ -160,6 +160,12 @@ const AppLayout = () => {
     return user.name.charAt(0).toUpperCase();
   };
 
+  const profileImageUrl = user?.profileImage
+    ? user.profileImage.startsWith('http')
+      ? user.profileImage
+      : `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${user.profileImage}`
+    : '';
+
   const displayName = user?.name || 'Tenant';
   const displayRole =
     user?.role === 'tenant'
@@ -233,9 +239,17 @@ const AppLayout = () => {
         {/* Desktop User */}
         <div className="mt-auto pt-4 border-t border-ink-line flex items-center gap-2.5 px-2">
 
-          <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
-            {getInitial()}
-          </div>
+          {profileImageUrl ? (
+            <img
+              src={profileImageUrl}
+              alt={displayName}
+              className="w-8 h-8 rounded-full object-cover shrink-0 border border-gold/40"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
+              {getInitial()}
+            </div>
+          )}
 
           <div className="flex-1 overflow-hidden">
             <div className="text-[13px] font-semibold text-[#EDEBE3] truncate">
@@ -349,9 +363,17 @@ const AppLayout = () => {
         {/* Mobile User */}
         <div className="mt-auto pt-4 border-t border-ink-line flex items-center gap-2.5 px-2">
 
-          <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
-            {getInitial()}
-          </div>
+          {profileImageUrl ? (
+            <img
+              src={profileImageUrl}
+              alt={displayName}
+              className="w-8 h-8 rounded-full object-cover shrink-0 border border-gold/40"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
+              {getInitial()}
+            </div>
+          )}
 
           <div className="flex-1 overflow-hidden">
             <div className="text-[13px] font-semibold text-[#EDEBE3] truncate">
@@ -452,14 +474,22 @@ const AppLayout = () => {
 
               <button
                 type="button"
-                className="w-9 h-9 rounded-full bg-ink text-paper flex items-center justify-center font-serif text-sm font-bold shadow-sm ml-2 cursor-pointer hover:bg-ink-dark transition-colors"
+                className="w-9 h-9 rounded-full bg-ink text-paper flex items-center justify-center font-serif text-sm font-bold shadow-sm ml-2 cursor-pointer hover:bg-ink-dark transition-colors overflow-hidden"
                 onClick={() =>
                   setProfileDropdownOpen(
                     !profileDropdownOpen
                   )
                 }
               >
-                {getInitial()}
+                {profileImageUrl ? (
+                  <img
+                    src={profileImageUrl}
+                    alt={displayName}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  getInitial()
+                )}
               </button>
 
               {profileDropdownOpen && (
