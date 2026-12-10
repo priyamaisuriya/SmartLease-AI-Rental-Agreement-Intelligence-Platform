@@ -572,7 +572,7 @@ const Analysis = () => {
       level === 'Not assessed'
     ) {
       return (
-        <span className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-xs font-medium text-text-muted">
+        <span className="inline-flex items-center rounded-full border border-border bg-paper-card px-2.5 py-1 text-xs font-medium text-text-muted">
           Not assessed
         </span>
       );
@@ -1216,15 +1216,21 @@ const Analysis = () => {
 
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
 
-          <div className={`grid h-28 w-28 shrink-0 place-items-center rounded-full border-8 ${riskRingClass}`}>
+          <div className={`grid h-32 w-32 shrink-0 place-items-center rounded-full border-[6px] p-3 ${riskRingClass}`}>
 
-            <div className="text-center">
+            <div className="text-center leading-tight">
 
-              <p className="text-[11px] font-medium uppercase tracking-wider opacity-80">
+              <p className="text-[10px] font-semibold uppercase tracking-widest opacity-70">
                 Risk
               </p>
 
-              <p className="font-display text-lg font-bold">
+              <p
+                className={`mt-1 font-display font-bold ${
+                  riskLevel === 'Not assessed'
+                    ? 'text-[13px] leading-snug text-text-muted'
+                    : 'text-lg'
+                }`}
+              >
                 {riskLevel}
               </p>
 

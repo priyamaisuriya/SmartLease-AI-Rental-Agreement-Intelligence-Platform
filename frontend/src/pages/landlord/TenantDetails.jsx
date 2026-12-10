@@ -21,6 +21,7 @@ const TenantDetails = () => {
   const [reminders, setReminders] = useState([]);
 
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState('');
 
   // ============================================================
@@ -370,16 +371,39 @@ const TenantDetails = () => {
   // DOWNLOAD AGREEMENT
   // ============================================================
 
-  const handleDownload = () => {
-    if (!activeAgreement?.fileUrl) {
+  const handleDownload = async () => {
+    if (!activeAgreement?._id || downloading) {
       return;
     }
 
-    window.open(
-      activeAgreement.fileUrl,
-      '_blank',
-      'noopener,noreferrer'
-    );
+    try {
+      setDownloading(true);
+      const res = await api.get(
+        `/agreements/${activeAgreement._id}/download`,
+        { responseType: 'blob' }
+      );
+      const blob = new Blob([res.data], {
+        type: res.data.type || 'application/octet-stream',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download =
+        activeAgreement.originalFileName ||
+        `${activeAgreement.title || 'agreement'}.${activeAgreement.fileType || 'pdf'}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      console.error('Agreement download error:', err);
+      alert(
+        err.response?.data?.message ||
+        'Could not download the agreement file. It may have been removed from the server.'
+      );
+    } finally {
+      setDownloading(false);
+    }
   };
 
   // ============================================================
@@ -789,13 +813,15 @@ const TenantDetails = () => {
                     View Analysis Report
                   </Link>
 
-                  {activeAgreement.fileUrl && (
+                  {activeAgreement._id && (
                     <button
+                      type="button"
                       onClick={handleDownload}
-                      className="flex items-center gap-2 px-4 py-2 bg-paper border border-border text-ink rounded-lg text-sm font-medium hover:bg-border/50 transition-colors"
+                      disabled={downloading}
+                      className="flex items-center gap-2 px-4 py-2 bg-paper border border-border text-ink rounded-lg text-sm font-medium hover:bg-border/50 transition-colors disabled:opacity-60 cursor-pointer"
                     >
                       <Download className="w-4 h-4" />
-                      Download
+                      {downloading ? 'Downloading...' : 'Download'}
                     </button>
                   )}
 

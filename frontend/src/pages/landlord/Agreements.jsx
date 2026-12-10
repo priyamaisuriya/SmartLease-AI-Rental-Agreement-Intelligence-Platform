@@ -22,6 +22,7 @@ const Agreements = () => {
   const [statusFilter, setStatusFilter] = useState('all');
 
   const [loading, setLoading] = useState(true);
+  const [downloadingId, setDownloadingId] = useState('');
   const [riskLoading, setRiskLoading] = useState({});
   const [error, setError] = useState('');
 
@@ -141,15 +142,41 @@ const Agreements = () => {
   };
 
   /*
-   * Download the original agreement.
+   * Download the original agreement through the authenticated endpoint.
    */
-  const handleDownload = (agreement) => {
-    if (!agreement.fileUrl) {
-      alert('Agreement file is not available.');
+  const handleDownload = async (agreement) => {
+    if (!agreement?._id || downloadingId === agreement._id) {
       return;
     }
 
-    window.open(agreement.fileUrl, '_blank', 'noopener,noreferrer');
+    try {
+      setDownloadingId(agreement._id);
+      const res = await api.get(
+        `/agreements/${agreement._id}/download`,
+        { responseType: 'blob' }
+      );
+      const blob = new Blob([res.data], {
+        type: res.data.type || 'application/octet-stream',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download =
+        agreement.originalFileName ||
+        `${agreement.title || 'agreement'}.${agreement.fileType || 'pdf'}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      console.error('Agreement download error:', err);
+      alert(
+        err.response?.data?.message ||
+        'Could not download the agreement file. It may have been removed from the server.'
+      );
+    } finally {
+      setDownloadingId('');
+    }
   };
 
   /*
@@ -361,8 +388,10 @@ const Agreements = () => {
 
           {/* Download */}
           <button
+            type="button"
             onClick={() => handleDownload(row)}
-            className="p-1 text-text-muted hover:text-ink transition-colors"
+            disabled={downloadingId === row._id}
+            className="p-1 text-text-muted hover:text-ink transition-colors disabled:opacity-50 cursor-pointer"
             title="Download Document"
           >
             <Download className="w-5 h-5" />
