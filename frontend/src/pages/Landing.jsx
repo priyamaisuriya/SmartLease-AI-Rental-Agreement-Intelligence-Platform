@@ -53,7 +53,7 @@ const Landing = () => {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/properties" className="rounded-lg bg-ink px-5 py-3 text-sm font-medium text-white shadow-soft hover:bg-ink-dark">Find a Property</Link>
-              <Link to="/upload" className="rounded-lg border border-border bg-white px-5 py-3 text-sm font-medium text-ink hover:bg-paper">Analyze My Agreement</Link>
+              <Link to="/analysis" className="rounded-lg border border-border bg-white px-5 py-3 text-sm font-medium text-ink hover:bg-paper">Analyze My Agreement</Link>
             </div>
             <div className="mt-10 flex items-center gap-6 text-sm text-text-faint">
               <div><span className="font-serif text-xl font-semibold text-ink">2,400+</span><br/>Listed properties</div>
@@ -193,7 +193,7 @@ const Landing = () => {
         <div className="mx-auto max-w-4xl px-5 py-16 text-center sm:px-8">
           <h2 className="font-serif text-2xl font-semibold text-white sm:text-3xl">Have a rental agreement already?</h2>
           <p className="mt-3 text-sm text-gold/20">Upload it now and get a full AI breakdown in minutes — no property search required.</p>
-          <button onClick={() => navigate('/upload')} className="mt-7 rounded-lg bg-white px-6 py-3 text-sm font-medium text-ink-dark shadow-soft hover:bg-gold/10">Analyze Agreement</button>
+          <button onClick={() => navigate('/analysis')} className="mt-7 rounded-lg bg-white px-6 py-3 text-sm font-medium text-ink-dark shadow-soft hover:bg-gold/10">Analyze Agreement</button>
         </div>
       </section>
     </div>

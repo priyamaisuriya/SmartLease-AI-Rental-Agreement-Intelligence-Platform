@@ -43,6 +43,20 @@ const Properties = () => {
   ];
 
   const loadProperties = async () => {
+
+    if (
+      (priceRange.min !== '' && Number(priceRange.min) < 0) ||
+      (priceRange.max !== '' && Number(priceRange.max) < 0) ||
+      (priceRange.min !== '' && Number(priceRange.min) > 10000000) ||
+      (priceRange.max !== '' && Number(priceRange.max) > 10000000) ||
+      (priceRange.min !== '' &&
+        priceRange.max !== '' &&
+        Number(priceRange.min) > Number(priceRange.max))
+    ) {
+      setError('Please enter a valid monthly rent range.');
+      return;
+    }
+
     try {
       setLoading(true);
       setError('');
@@ -331,13 +345,13 @@ const Properties = () => {
                     min: e.target.value,
                   })
                 }
+                min="0"
+                max="10000000"
                 className="w-full p-[8px] px-[9px] border border-border rounded-[4px] text-[13px] bg-paper text-ink font-mono outline-none focus:border-gold"
                 placeholder="Min"
               />
 
-              <span className="text-text-faint text-[12px]">
-                –
-              </span>
+              <span className="text-text-faint text-[12px]">–</span>
 
               <input
                 type="number"
@@ -348,11 +362,32 @@ const Properties = () => {
                     max: e.target.value,
                   })
                 }
+                min="0"
+                max="10000000"
                 className="w-full p-[8px] px-[9px] border border-border rounded-[4px] text-[13px] bg-paper text-ink font-mono outline-none focus:border-gold"
                 placeholder="Max"
               />
 
             </div>
+
+            {/* Validation */}
+            {(
+              (priceRange.min !== '' && Number(priceRange.min) < 0) ||
+              (priceRange.max !== '' && Number(priceRange.max) < 0) ||
+              (priceRange.min !== '' && Number(priceRange.min) > 10000000) ||
+              (priceRange.max !== '' && Number(priceRange.max) > 10000000) ||
+              (priceRange.min !== '' &&
+                priceRange.max !== '' &&
+                Number(priceRange.min) > Number(priceRange.max))
+            ) && (
+                <p className="text-[11px] text-[#C24343] mt-[8px] mb-0">
+                  {Number(priceRange.min) > Number(priceRange.max) &&
+                    priceRange.min !== '' &&
+                    priceRange.max !== ''
+                    ? 'Minimum rent cannot exceed maximum rent.'
+                    : 'Rent must be between ₹0 and ₹1,00,00,000.'}
+                </p>
+              )}
 
           </div>
 
@@ -378,8 +413,8 @@ const Properties = () => {
                       )
                     }
                     className={`px-[12px] py-[6px] rounded-[20px] text-[12px] font-medium transition-colors border ${selectedBhk === bhk
-                        ? 'border-gold bg-gold/10 text-ink font-semibold'
-                        : 'border-border bg-paper text-text-muted hover:border-gold-soft'
+                      ? 'border-gold bg-gold/10 text-ink font-semibold'
+                      : 'border-border bg-paper text-text-muted hover:border-gold-soft'
                       }`}
                   >
                     {bhk}
@@ -419,8 +454,8 @@ const Properties = () => {
                     )
                   }
                   className={`px-[12px] py-[6px] rounded-[20px] text-[12px] font-medium transition-colors border ${selectedType === value
-                      ? 'border-gold bg-gold/10 text-ink font-semibold'
-                      : 'border-border bg-paper text-text-muted hover:border-gold-soft'
+                    ? 'border-gold bg-gold/10 text-ink font-semibold'
+                    : 'border-border bg-paper text-text-muted hover:border-gold-soft'
                     }`}
                 >
                   {label}
@@ -456,8 +491,8 @@ const Properties = () => {
                     )
                   }
                   className={`px-[12px] py-[6px] rounded-[20px] text-[12px] font-medium transition-colors border ${selectedFurnishing === value
-                      ? 'border-gold bg-gold/10 text-ink font-semibold'
-                      : 'border-border bg-paper text-text-muted hover:border-gold-soft'
+                    ? 'border-gold bg-gold/10 text-ink font-semibold'
+                    : 'border-border bg-paper text-text-muted hover:border-gold-soft'
                     }`}
                 >
                   {label}
@@ -699,8 +734,8 @@ const Properties = () => {
                           {/* Status */}
                           <span
                             className={`absolute top-[10px] left-[10px] font-sans text-[10.5px] font-bold tracking-[0.03em] uppercase px-[9px] py-[4px] rounded-[20px] text-white z-10 ${isAvailable
-                                ? 'bg-risk-green/90'
-                                : 'bg-risk-amber/90'
+                              ? 'bg-risk-green/90'
+                              : 'bg-risk-amber/90'
                               }`}
                           >
                             {isAvailable
