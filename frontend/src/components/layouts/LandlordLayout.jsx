@@ -82,6 +82,12 @@ const LandlordLayout = () => {
     return 'LL';
   };
 
+  const profileImageUrl = user?.profileImage
+    ? user.profileImage.startsWith('http')
+      ? user.profileImage
+      : `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${user.profileImage}`
+    : '';
+
   const handleLogout = () => {
     logout();
     setMobileMenuOpen(false);
@@ -125,9 +131,17 @@ const LandlordLayout = () => {
         </nav>
 
         <div className="mt-auto pt-4 border-t border-ink-line flex items-center gap-2.5 px-2 mt-4">
-          <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
-            {getInitial()}
-          </div>
+          {profileImageUrl ? (
+            <img
+              src={profileImageUrl}
+              alt={user?.name || 'Landlord'}
+              className="w-8 h-8 rounded-full object-cover shrink-0 border border-gold/40"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
+              {getInitial()}
+            </div>
+          )}
           <div className="flex-1 overflow-hidden">
             <div className="text-[13px] font-semibold text-[#EDEBE3] truncate">{user?.name || 'Landlord User'}</div>
             <div className="text-[11px] text-ink-muted block capitalize">{user?.role || 'Landlord'}</div>
@@ -182,9 +196,17 @@ const LandlordLayout = () => {
         </nav>
 
         <div className="mt-auto pt-4 border-t border-ink-line flex items-center gap-2.5 px-2 mt-4">
-          <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
-            {getInitial()}
-          </div>
+          {profileImageUrl ? (
+            <img
+              src={profileImageUrl}
+              alt={user?.name || 'Landlord'}
+              className="w-8 h-8 rounded-full object-cover shrink-0 border border-gold/40"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-gold text-ink-dark flex items-center justify-center text-[13px] font-bold font-serif shrink-0">
+              {getInitial()}
+            </div>
+          )}
           <div className="flex-1 overflow-hidden">
             <div className="text-[13px] font-semibold text-[#EDEBE3] truncate">{user?.name || 'Landlord User'}</div>
             <div className="text-[11px] text-ink-muted block capitalize">{user?.role || 'Landlord'}</div>
@@ -265,10 +287,18 @@ const LandlordLayout = () => {
             </div>
             <div className="relative">
               <div
-                className="w-9 h-9 rounded-full bg-ink text-paper flex items-center justify-center font-serif text-sm font-bold shadow-sm ml-2 cursor-pointer hover:bg-ink-dark transition-colors"
+                className="w-9 h-9 rounded-full bg-ink text-paper flex items-center justify-center font-serif text-sm font-bold shadow-sm ml-2 cursor-pointer hover:bg-ink-dark transition-colors overflow-hidden"
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
               >
-                {getInitial()}
+                {profileImageUrl ? (
+                  <img
+                    src={profileImageUrl}
+                    alt={user?.name || 'Landlord'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  getInitial()
+                )}
               </div>
 
               {profileDropdownOpen && (

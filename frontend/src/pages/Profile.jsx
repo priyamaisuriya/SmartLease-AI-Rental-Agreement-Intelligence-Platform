@@ -295,7 +295,7 @@ const Profile = () => {
   if (loading) {
     return (
       <div className="fade-in">
-        <div className="rounded-xl2 border border-border bg-white p-8 text-center">
+        <div className="rounded-2xl border border-border bg-white p-8 text-center shadow-sm">
           <p className="text-sm text-text-muted">
             Loading profile...
           </p>
@@ -315,13 +315,13 @@ const Profile = () => {
       </p>
 
       {message && (
-        <div className="mt-4 rounded-lg border border-good-500/20 bg-good-50 px-4 py-3 text-sm text-good-600">
+        <div className="mt-4 rounded-lg border border-good-500/30 bg-good-50 px-4 py-3 text-sm text-good-700">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="mt-4 rounded-lg border border-bad-500/20 bg-bad-50 px-4 py-3 text-sm text-bad-600">
+        <div className="mt-4 rounded-lg border border-risk-red/30 bg-risk-red-bg px-4 py-3 text-sm text-risk-red">
           {error}
         </div>
       )}
@@ -330,7 +330,7 @@ const Profile = () => {
         <div className="space-y-6 lg:col-span-2">
 
           {/* Personal Information */}
-          <div className="rounded-xl2 border border-border bg-white p-6">
+          <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
             <p className="font-display text-base font-semibold text-ink">
               Personal information
             </p>
@@ -344,7 +344,7 @@ const Profile = () => {
                   className="h-16 w-16 rounded-full border border-border object-cover"
                 />
               ) : (
-                <span className="grid h-16 w-16 place-items-center rounded-full bg-signal-100 font-display text-lg font-semibold text-signal-600">
+                <span className="grid h-16 w-16 place-items-center rounded-full bg-gold/15 font-display text-lg font-semibold text-gold-deep">
                   {getInitials()}
                 </span>
               )}
@@ -434,19 +434,19 @@ const Profile = () => {
           </div>
 
           {/* Account Security */}
-          <div className="rounded-xl2 border border-border bg-white p-6">
+          <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
             <p className="font-display text-base font-semibold text-ink">
               Account security
             </p>
 
             {pwMessage && (
-              <div className="mt-4 rounded-lg border border-good-500/20 bg-good-50 px-4 py-3 text-sm text-good-600">
+              <div className="mt-4 rounded-lg border border-good-500/30 bg-good-50 px-4 py-3 text-sm font-medium text-good-700">
                 {pwMessage}
               </div>
             )}
 
             {pwError && !showPasswordForm && (
-              <div className="mt-4 rounded-lg border border-bad-500/20 bg-bad-50 px-4 py-3 text-sm text-bad-600">
+              <div className="mt-4 rounded-lg border border-risk-red/30 bg-risk-red-bg px-4 py-3 text-sm font-medium text-risk-red">
                 {pwError}
               </div>
             )}
@@ -466,7 +466,7 @@ const Profile = () => {
                 <button
                   type="button"
                   onClick={handleTogglePasswordForm}
-                  className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper"
+                  className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper cursor-pointer"
                 >
                   {showPasswordForm ? 'Cancel' : 'Change password'}
                 </button>
@@ -475,7 +475,7 @@ const Profile = () => {
               {showPasswordForm && (
                 <form onSubmit={handleChangePassword} className="mt-4 space-y-3 border-t border-border pt-4">
                   {pwError && (
-                    <div className="rounded-lg border border-bad-500/20 bg-bad-50 px-3 py-2 text-xs text-bad-600">
+                    <div className="rounded-lg border border-risk-red/30 bg-risk-red-bg px-3 py-2 text-xs font-medium text-risk-red">
                       {pwError}
                     </div>
                   )}
@@ -542,7 +542,7 @@ const Profile = () => {
           </div>
 
           {/* Notification Preferences */}
-          <div className="rounded-xl2 border border-border bg-white p-6">
+          <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
             <p className="font-display text-base font-semibold text-ink">
               Notification preferences
             </p>
@@ -587,7 +587,7 @@ const Profile = () => {
         </div>
 
         {/* Account */}
-        <div className="h-fit rounded-xl2 border border-border bg-white p-6">
+        <div className="h-fit rounded-2xl border border-border bg-white p-6 shadow-sm">
           <p className="font-display text-base font-semibold text-ink">
             Account
           </p>
@@ -595,7 +595,7 @@ const Profile = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="mt-4 w-full rounded-lg border border-border px-4 py-2.5 text-left text-sm font-medium text-ink hover:bg-paper"
+            className="mt-4 w-full rounded-lg border border-border px-4 py-2.5 text-left text-sm font-medium text-ink hover:bg-paper cursor-pointer"
           >
             Log out
           </button>
@@ -603,7 +603,7 @@ const Profile = () => {
           <button
             type="button"
             onClick={handleToggleDeleteConfirm}
-            className="mt-3 w-full rounded-lg border border-bad-500/20 bg-bad-50 px-4 py-2.5 text-left text-sm font-medium text-bad-600 hover:bg-bad-500/10"
+            className="mt-3 w-full rounded-lg border border-risk-red/30 bg-risk-red-bg px-4 py-2.5 text-left text-sm font-medium text-risk-red hover:opacity-90 cursor-pointer"
           >
             Delete account
           </button>
@@ -615,7 +615,7 @@ const Profile = () => {
               </p>
 
               {deleteError && (
-                <div className="rounded-lg border border-bad-500/20 bg-bad-50 px-3 py-2 text-xs text-bad-600">
+                <div className="rounded-lg border border-risk-red/30 bg-risk-red-bg px-3 py-2 text-xs font-medium text-risk-red">
                   {deleteError}
                 </div>
               )}
@@ -626,14 +626,14 @@ const Profile = () => {
                 value={deletePassword}
                 onChange={(e) => setDeletePassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full rounded-lg border border-border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-bad-500/20"
+                className="w-full rounded-lg border border-border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-risk-red/20"
               />
 
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
                   disabled={deletingAccount}
-                  className="rounded-lg bg-bad-600 px-3 py-2 text-xs font-medium text-white hover:bg-bad-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-risk-red px-3 py-2 text-xs font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                 >
                   {deletingAccount ? 'Deleting...' : 'Confirm delete'}
                 </button>

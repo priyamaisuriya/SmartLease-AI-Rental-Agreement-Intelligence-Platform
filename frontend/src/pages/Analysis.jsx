@@ -1,7 +1,151 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronDown, FileSearch } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  ChevronDown,
+  FileSearch,
+  FileText,
+  IndianRupee,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import api from '../services/api';
+
+const normalizeMarkdownText = (raw) => {
+  if (!raw) return '';
+  return String(raw)
+    .replace(/\r\n/g, '\n')
+    .replace(/\s+---\s+/g, '\n---\n')
+    .replace(/\s+(#{1,4}\s+)/g, '\n$1')
+    .replace(/\s+\*\s+(\*\*[^*]+?\*\*)/g, '\n* $1')
+    .replace(/\s+(\d+\.\s+\*\*)/g, '\n$1')
+    .trim();
+};
+
+const renderInlineFormatting = (text) => {
+  const parts = String(text).split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-ink">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <em key={idx} className="italic text-ink/90">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code key={idx} className="rounded bg-paper-card px-1.5 py-0.5 font-mono text-xs text-ink">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+};
+
+const FormattedAIContent = ({ content }) => {
+  const normalized = normalizeMarkdownText(content);
+  if (!normalized) return null;
+
+  const lines = normalized.split('\n');
+  const blocks = [];
+  let listItems = [];
+
+  const flushList = () => {
+    if (listItems.length > 0) {
+      blocks.push({ type: 'list', items: listItems });
+      listItems = [];
+    }
+  };
+
+  lines.forEach((rawLine) => {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList();
+      return;
+    }
+
+    if (/^---+$/.test(line)) {
+      flushList();
+      blocks.push({ type: 'hr' });
+      return;
+    }
+
+    const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      flushList();
+      blocks.push({
+        type: 'heading',
+        level: headingMatch[1].length,
+        text: headingMatch[2],
+      });
+      return;
+    }
+
+    const bulletMatch = line.match(/^(?:[-*]|\d+\.)\s+(.+)$/);
+    if (bulletMatch) {
+      listItems.push(bulletMatch[1]);
+      return;
+    }
+
+    flushList();
+    blocks.push({ type: 'paragraph', text: line });
+  });
+
+  flushList();
+
+  return (
+    <div className="space-y-3 text-sm leading-relaxed text-ink/85">
+      {blocks.map((block, index) => {
+        if (block.type === 'hr') {
+          return <hr key={index} className="my-4 border-border" />;
+        }
+
+        if (block.type === 'heading') {
+          return (
+            <h4
+              key={index}
+              className="mt-4 rounded-lg border-l-4 border-gold bg-paper-card/70 px-3 py-2 font-display text-sm font-semibold text-ink first:mt-0"
+            >
+              {renderInlineFormatting(block.text)}
+            </h4>
+          );
+        }
+
+        if (block.type === 'list') {
+          return (
+            <ul key={index} className="space-y-2 pl-1">
+              {block.items.map((item, itemIdx) => (
+                <li key={itemIdx} className="flex items-start gap-2.5">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-lease-600" />
+                  <span className="flex-1">{renderInlineFormatting(item)}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        }
+
+        return (
+          <p key={index} className="text-sm leading-relaxed text-ink/80">
+            {renderInlineFormatting(block.text)}
+          </p>
+        );
+      })}
+    </div>
+  );
+};
 
 const Analysis = () => {
   const { agreementId } = useParams();
@@ -435,14 +579,14 @@ const Analysis = () => {
     }
 
     const map = {
-      Low: 'bg-good-50 text-good-600 border-good-500/20',
-      Medium: 'bg-warn-50 text-warn-600 border-warn-500/20',
-      High: 'bg-bad-50 text-bad-600 border-bad-500/20',
+      Low: 'bg-risk-green-bg text-risk-green border-risk-green/30',
+      Medium: 'bg-risk-amber-bg text-risk-amber border-risk-amber/30',
+      High: 'bg-risk-red-bg text-risk-red border-risk-red/30',
     };
 
     return (
       <span
-        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${map[level]}`}
+        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${map[level]}`}
       >
         {level} Risk
       </span>
@@ -553,9 +697,9 @@ const Analysis = () => {
           Agreement analysis
         </h1>
 
-        <div className="mt-6 flex items-center justify-center rounded-xl2 border border-border bg-white/60 px-6 py-14">
+        <div className="mt-6 flex items-center justify-center rounded-2xl border border-border bg-white px-6 py-14 shadow-sm">
 
-          <p className="text-sm text-text-faint">
+          <p className="text-sm text-text-muted">
             Loading agreement analysis...
           </p>
 
@@ -573,7 +717,7 @@ const Analysis = () => {
     return (
       <div className="fade-in">
 
-        <div className="rounded-xl2 border border-border bg-white p-6">
+        <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
 
           <div className="mx-auto max-w-2xl py-8">
 
@@ -799,7 +943,7 @@ const Analysis = () => {
 
             {/* Error */}
             {error && (
-              <p className="mt-4 text-center text-xs text-red-600">
+              <p className="mt-4 text-center text-xs text-risk-red">
                 {error}
               </p>
             )}
@@ -837,11 +981,11 @@ const Analysis = () => {
     return (
       <div className="fade-in">
 
-        <div className="rounded-xl2 border border-border bg-white p-6">
+        <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
 
           <div className="flex flex-col items-center justify-center py-12 text-center">
 
-            <div className="grid h-14 w-14 place-items-center rounded-full bg-bad-50 text-bad-600">
+            <div className="grid h-14 w-14 place-items-center rounded-full bg-risk-red-bg text-lg font-bold text-risk-red">
               !
             </div>
 
@@ -860,7 +1004,7 @@ const Analysis = () => {
                 onClick={() =>
                   navigate('/analysis')
                 }
-                className="rounded-lg bg-lease-600 px-5 py-2.5 text-sm font-medium text-white shadow-soft hover:bg-lease-700"
+                className="rounded-lg bg-lease-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-lease-700"
               >
                 Back to AI Analysis
               </button>
@@ -915,23 +1059,47 @@ const Analysis = () => {
       agreement?.extractedText?.trim()
     );
 
+  const riskRingClass =
+    riskLevel === 'High'
+      ? 'border-risk-red bg-risk-red-bg text-risk-red'
+      : riskLevel === 'Medium'
+        ? 'border-risk-amber bg-risk-amber-bg text-risk-amber'
+        : riskLevel === 'Low'
+          ? 'border-risk-green bg-risk-green-bg text-risk-green'
+          : 'border-border bg-paper text-ink';
+
+  const riskIssueCount = riskText
+    ? (normalizeMarkdownText(riskText).match(/^#{1,4}\s+/gm) || []).length
+    : 0;
+
   // =====================================================
   // MAIN ANALYSIS UI
   // =====================================================
 
   return (
-    <div className="fade-in">
+    <div className="fade-in pb-8">
 
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
 
         <div>
 
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-lease-600 to-signal-600">
-            {agreement?.title ||
-              agreement?.originalFileName ||
-              'Rental Agreement'}
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate('/analysis')}
+              className="rounded-lg border border-border bg-white p-2 text-ink-muted hover:bg-paper-card hover:text-ink transition-colors"
+              title="Back to rental selection"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+              {agreement?.title ||
+                agreement?.originalFileName ||
+                'Rental Agreement'}
+            </h1>
+          </div>
 
           <p className="mt-2 text-sm font-medium text-text-muted">
 
@@ -953,14 +1121,14 @@ const Analysis = () => {
 
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2.5">
 
           <button
             type="button"
             onClick={() =>
               navigate('/analysis')
             }
-            className="rounded-lg border border-border bg-white px-4 py-2.5 text-sm font-medium text-text-muted hover:bg-paper"
+            className="rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-medium text-ink hover:bg-paper-card transition-colors cursor-pointer"
           >
             Change Rental
           </button>
@@ -970,18 +1138,24 @@ const Analysis = () => {
             onClick={() =>
               navigate(`/chat/${agreementId}`)
             }
-            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-signal-500 to-signal-600 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-signal-500/30 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:from-signal-600 hover:to-signal-700"
+            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-ink-dark to-ink px-5 py-2.5 text-sm font-semibold text-paper shadow-sm transition-all hover:opacity-95 cursor-pointer"
           >
+            <Sparkles className="h-4 w-4 text-gold" />
             <span>Ask AI about this agreement</span>
-            <span className="text-lg leading-none">✨</span>
           </button>
 
         </div>
 
       </div>
 
+      {error && (
+        <div className="mt-4 rounded-xl border border-risk-red/30 bg-risk-red-bg px-4 py-3 text-sm text-risk-red">
+          {error}
+        </div>
+      )}
+
       {/* Agreement information */}
-      <div className="mt-6 rounded-2xl border border-border/60 bg-white/80 p-6 shadow-sm backdrop-blur-sm transition-all duration-300 hover:border-lease-200 hover:shadow-md">
+      <div className="mt-6 rounded-2xl border border-border bg-white p-6 shadow-sm">
 
         <p className="font-display text-base font-semibold text-ink">
           Agreement information
@@ -989,45 +1163,45 @@ const Analysis = () => {
 
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
-          <div>
-            <p className="text-xs text-text-faint">
+          <div className="rounded-xl bg-paper px-4 py-3 border border-border/60">
+            <p className="text-xs text-text-muted">
               Status
             </p>
 
-            <p className="mt-1.5 text-sm font-medium capitalize text-ink">
+            <p className="mt-1 text-sm font-semibold capitalize text-ink">
               {agreement?.status ||
                 'Not available'}
             </p>
           </div>
 
-          <div>
-            <p className="text-xs text-text-faint">
+          <div className="rounded-xl bg-paper px-4 py-3 border border-border/60">
+            <p className="text-xs text-text-muted">
               Property
             </p>
 
-            <p className="mt-1.5 text-sm font-medium text-ink">
+            <p className="mt-1 text-sm font-semibold text-ink">
               {property?.title ||
                 'Not available'}
             </p>
           </div>
 
-          <div>
-            <p className="text-xs text-text-faint">
+          <div className="rounded-xl bg-paper px-4 py-3 border border-border/60">
+            <p className="text-xs text-text-muted">
               Landlord
             </p>
 
-            <p className="mt-1.5 text-sm font-medium text-ink">
+            <p className="mt-1 text-sm font-semibold text-ink">
               {landlord?.name ||
                 'Not available'}
             </p>
           </div>
 
-          <div>
-            <p className="text-xs text-text-faint">
+          <div className="rounded-xl bg-paper px-4 py-3 border border-border/60">
+            <p className="text-xs text-text-muted">
               Tenant
             </p>
 
-            <p className="mt-1.5 text-sm font-medium text-ink">
+            <p className="mt-1 text-sm font-semibold text-ink">
               {tenant?.name ||
                 'Not available'}
             </p>
@@ -1038,19 +1212,19 @@ const Analysis = () => {
       </div>
 
       {/* Overall Risk */}
-      <div className="mt-6 rounded-2xl border border-border/60 bg-white/80 p-6 shadow-sm backdrop-blur-sm transition-all duration-300 hover:border-lease-200 hover:shadow-md">
+      <div className="mt-6 rounded-2xl border border-border bg-white p-6 shadow-sm">
 
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
 
-          <div className="grid h-28 w-28 shrink-0 place-items-center rounded-full border-8 border-border bg-gradient-to-br from-white to-paper shadow-inner transition-transform duration-500 hover:scale-105 hover:border-lease-200">
+          <div className={`grid h-28 w-28 shrink-0 place-items-center rounded-full border-8 ${riskRingClass}`}>
 
             <div className="text-center">
 
-              <p className="text-xs text-text-faint">
+              <p className="text-[11px] font-medium uppercase tracking-wider opacity-80">
                 Risk
               </p>
 
-              <p className="font-display text-lg font-bold text-ink">
+              <p className="font-display text-lg font-bold">
                 {riskLevel}
               </p>
 
@@ -1068,27 +1242,39 @@ const Analysis = () => {
 
               {riskBadge(riskLevel)}
 
+              {riskIssueCount > 0 && (
+                <span className="inline-flex items-center rounded-full border border-border bg-paper-card px-2.5 py-1 text-xs font-medium text-ink">
+                  {riskIssueCount} {riskIssueCount === 1 ? 'Issue' : 'Issues'} Identified
+                </span>
+              )}
+
             </div>
 
-            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-text-muted">
-              {riskText ||
-                'No AI risk assessment has been generated yet.'}
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink/80">
+              {riskText
+                ? riskIssueCount > 0
+                  ? `SmartLease AI reviewed the agreement clauses and identified ${riskIssueCount} potential ${riskIssueCount === 1 ? 'issue' : 'issues'} to review below.`
+                  : 'SmartLease AI has completed the risk evaluation for this agreement. Review the detailed findings below.'
+                : 'No AI risk assessment has been generated yet. Run risk analysis to detect hidden charges, missing clauses, or one-sided terms.'}
             </p>
 
-            <button
-              onClick={generateRisks}
-              disabled={
-                riskLoading ||
-                !hasExtractedText
-              }
-              className="mt-4 rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {riskLoading
-                ? 'Analyzing risks...'
-                : riskText
-                  ? 'Run Risk Analysis Again'
-                  : 'Analyze Risks'}
-            </button>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <button
+                onClick={generateRisks}
+                disabled={
+                  riskLoading ||
+                  !hasExtractedText
+                }
+                className="inline-flex items-center gap-2 rounded-lg bg-lease-600 px-4 py-2 text-xs font-semibold text-white hover:bg-lease-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${riskLoading ? 'animate-spin' : ''}`} />
+                {riskLoading
+                  ? 'Analyzing risks...'
+                  : riskText
+                    ? 'Run Risk Analysis Again'
+                    : 'Analyze Risks'}
+              </button>
+            </div>
 
           </div>
 
@@ -1097,13 +1283,16 @@ const Analysis = () => {
       </div>
 
       {/* AI Summary */}
-      <div className="mt-6 rounded-2xl border border-border/60 bg-white/80 p-6 shadow-sm backdrop-blur-sm transition-all duration-300 hover:border-lease-200 hover:shadow-md">
+      <div className="mt-6 rounded-2xl border border-border bg-white p-6 shadow-sm">
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
 
-          <p className="font-display text-base font-semibold text-ink">
-            AI summary
-          </p>
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-lease-600" />
+            <p className="font-display text-base font-semibold text-ink">
+              AI Summary
+            </p>
+          </div>
 
           <button
             onClick={generateSummary}
@@ -1111,7 +1300,7 @@ const Analysis = () => {
               summaryLoading ||
               !hasExtractedText
             }
-            className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-border bg-paper px-3.5 py-2 text-xs font-semibold text-ink hover:bg-paper-card disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             {summaryLoading
               ? 'Generating...'
@@ -1122,14 +1311,12 @@ const Analysis = () => {
 
         </div>
 
-        <div className="mt-3">
+        <div className="mt-4">
 
           {summaryText ? (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-text-muted">
-              {summaryText}
-            </p>
+            <FormattedAIContent content={summaryText} />
           ) : (
-            <p className="text-sm text-text-faint">
+            <p className="text-sm text-text-muted">
               {hasExtractedText
                 ? 'No AI summary has been generated yet.'
                 : 'Extracted agreement text is required before generating an AI summary.'}
@@ -1143,19 +1330,22 @@ const Analysis = () => {
       {/* Financial Terms */}
       <div className="mt-6">
 
-        <p className="font-display text-base font-semibold text-ink">
-          Financial terms
-        </p>
+        <div className="flex items-center gap-2">
+          <IndianRupee className="h-4 w-4 text-lease-600" />
+          <p className="font-display text-base font-semibold text-ink">
+            Financial terms
+          </p>
+        </div>
 
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
-          <div className="rounded-2xl border border-border/60 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-lease-200 hover:shadow-md">
+          <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
 
-            <p className="text-xs text-text-faint">
+            <p className="text-xs text-text-muted">
               Monthly Rent
             </p>
 
-            <p className="mt-1.5 font-display text-sm font-semibold text-ink">
+            <p className="mt-1.5 font-display text-base font-semibold text-ink">
               {formatCurrency(
                 rental?.monthlyRent ??
                 property?.monthlyRent
@@ -1164,13 +1354,13 @@ const Analysis = () => {
 
           </div>
 
-          <div className="rounded-2xl border border-border/60 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-lease-200 hover:shadow-md">
+          <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
 
-            <p className="text-xs text-text-faint">
+            <p className="text-xs text-text-muted">
               Security Deposit
             </p>
 
-            <p className="mt-1.5 font-display text-sm font-semibold text-ink">
+            <p className="mt-1.5 font-display text-base font-semibold text-ink">
               {formatCurrency(
                 rental?.securityDeposit ??
                 property?.securityDeposit
@@ -1179,26 +1369,26 @@ const Analysis = () => {
 
           </div>
 
-          <div className="rounded-2xl border border-border/60 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-lease-200 hover:shadow-md">
+          <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
 
-            <p className="text-xs text-text-faint">
+            <p className="text-xs text-text-muted">
               Property Type
             </p>
 
-            <p className="mt-1.5 font-display text-sm font-semibold capitalize text-ink">
+            <p className="mt-1.5 font-display text-base font-semibold capitalize text-ink">
               {property?.propertyType ||
                 'Not available'}
             </p>
 
           </div>
 
-          <div className="rounded-2xl border border-border/60 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-lease-200 hover:shadow-md">
+          <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
 
-            <p className="text-xs text-text-faint">
+            <p className="text-xs text-text-muted">
               Agreement Status
             </p>
 
-            <p className="mt-1.5 font-display text-sm font-semibold capitalize text-ink">
+            <p className="mt-1.5 font-display text-base font-semibold capitalize text-ink">
               {agreement?.status ||
                 'Not available'}
             </p>
@@ -1212,19 +1402,22 @@ const Analysis = () => {
       {/* Rental Details */}
       <div className="mt-6">
 
-        <p className="font-display text-base font-semibold text-ink">
-          Rental details
-        </p>
+        <div className="flex items-center gap-2">
+          <Calendar className="h-4 w-4 text-lease-600" />
+          <p className="font-display text-base font-semibold text-ink">
+            Rental details
+          </p>
+        </div>
 
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
-          <div className="rounded-2xl border border-border/60 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-lease-200 hover:shadow-md">
+          <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
 
-            <p className="text-xs text-text-faint">
+            <p className="text-xs text-text-muted">
               Rental Start
             </p>
 
-            <p className="mt-1.5 font-display text-sm font-semibold text-ink">
+            <p className="mt-1.5 font-display text-base font-semibold text-ink">
               {formatDate(
                 rental?.startDate
               )}
@@ -1232,13 +1425,13 @@ const Analysis = () => {
 
           </div>
 
-          <div className="rounded-2xl border border-border/60 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-lease-200 hover:shadow-md">
+          <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
 
-            <p className="text-xs text-text-faint">
+            <p className="text-xs text-text-muted">
               Rental End
             </p>
 
-            <p className="mt-1.5 font-display text-sm font-semibold text-ink">
+            <p className="mt-1.5 font-display text-base font-semibold text-ink">
               {formatDate(
                 rental?.endDate
               )}
@@ -1246,13 +1439,13 @@ const Analysis = () => {
 
           </div>
 
-          <div className="rounded-2xl border border-border/60 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-lease-200 hover:shadow-md">
+          <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
 
-            <p className="text-xs text-text-faint">
+            <p className="text-xs text-text-muted">
               Booking Date
             </p>
 
-            <p className="mt-1.5 font-display text-sm font-semibold text-ink">
+            <p className="mt-1.5 font-display text-base font-semibold text-ink">
               {formatDate(
                 rental?.bookingDate
               )}
@@ -1260,15 +1453,14 @@ const Analysis = () => {
 
           </div>
 
-          <div className="rounded-2xl border border-border/60 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-lease-200 hover:shadow-md">
+          <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
 
-            <p className="text-xs text-text-faint">
+            <p className="text-xs text-text-muted">
               Rental Status
             </p>
 
-            <p className="mt-1.5 font-display text-sm font-semibold capitalize text-ink">
-              {rental?.status ||
-                'Not available'}
+            <p className="mt-1.5 font-display text-base font-semibold capitalize text-ink">
+              {rental?.status ? String(rental.status).replace(/_/g, ' ') : 'Not available'}
             </p>
 
           </div>
@@ -1278,13 +1470,23 @@ const Analysis = () => {
       </div>
 
       {/* AI Risk Detection */}
-      <div className="mt-6">
+      <div className="mt-6 rounded-2xl border border-border bg-white p-6 shadow-sm">
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
 
-          <p className="font-display text-base font-semibold text-ink">
-            Risk detection
-          </p>
+          <div className="flex items-center gap-2.5">
+            {riskLevel === 'High' ? (
+              <ShieldAlert className="h-5 w-5 text-risk-red" />
+            ) : riskLevel === 'Medium' ? (
+              <AlertTriangle className="h-5 w-5 text-risk-amber" />
+            ) : (
+              <ShieldCheck className="h-5 w-5 text-risk-green" />
+            )}
+            <p className="font-display text-base font-semibold text-ink">
+              Detailed Risk Detection
+            </p>
+            {riskBadge(riskLevel)}
+          </div>
 
           <button
             onClick={generateRisks}
@@ -1292,7 +1494,7 @@ const Analysis = () => {
               riskLoading ||
               !hasExtractedText
             }
-            className="rounded-lg bg-lease-600 px-3 py-2 text-xs font-medium text-white hover:bg-lease-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-lease-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-lease-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             {riskLoading
               ? 'Analyzing...'
@@ -1301,24 +1503,12 @@ const Analysis = () => {
 
         </div>
 
-        <div className="mt-3 rounded-xl2 border border-border bg-white p-5">
+        <div className="mt-4">
 
           {riskText ? (
-            <>
-
-              <div className="mb-3">
-                {riskBadge(
-                  riskLevel
-                )}
-              </div>
-
-              <p className="whitespace-pre-line text-sm leading-relaxed text-text-muted">
-                {riskText}
-              </p>
-
-            </>
+            <FormattedAIContent content={riskText} />
           ) : (
-            <p className="text-sm text-text-faint">
+            <p className="text-sm text-text-muted">
               {hasExtractedText
                 ? 'No risk analysis available. Click "Run AI Risk Detection" to analyze this agreement.'
                 : 'Extracted agreement text is required before running AI risk detection.'}
@@ -1330,24 +1520,28 @@ const Analysis = () => {
       </div>
 
       {/* Extracted Agreement Text */}
-      <div className="mt-6 rounded-2xl border border-border/60 bg-white/80 p-6 shadow-sm backdrop-blur-sm transition-all duration-300 hover:border-lease-200 hover:shadow-md">
+      <div className="mt-6 rounded-2xl border border-border bg-white p-6 shadow-sm">
 
-        <p className="font-display text-base font-semibold text-ink">
-          Agreement document
-        </p>
+        <div className="flex items-center gap-2">
+          <FileText className="h-5 w-5 text-ink-muted" />
+          <div>
+            <p className="font-display text-base font-semibold text-ink">
+              Agreement document
+            </p>
+            <p className="text-xs text-text-muted">
+              Extracted text used for AI analysis
+            </p>
+          </div>
+        </div>
 
-        <p className="mt-1 text-xs text-text-faint">
-          Extracted text used for AI analysis
-        </p>
-
-        <div className="mt-4 max-h-96 overflow-y-auto rounded-lg bg-paper p-4">
+        <div className="mt-4 max-h-96 overflow-y-auto rounded-xl border border-border bg-paper p-4 scroll-thin">
 
           {agreement?.extractedText ? (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-text-muted">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-ink/80">
               {agreement.extractedText}
             </p>
           ) : (
-            <p className="text-sm text-text-faint">
+            <p className="text-sm text-text-muted">
               Extracted agreement text is not available.
             </p>
           )}
@@ -1357,15 +1551,15 @@ const Analysis = () => {
       </div>
 
       {/* AI Clause Explanation */}
-      <div className="mt-6 rounded-2xl border border-border/60 bg-white/80 p-6 shadow-sm backdrop-blur-sm transition-all duration-300 hover:border-lease-200 hover:shadow-md">
+      <div className="mt-6 rounded-2xl border border-border bg-white p-6 shadow-sm">
 
         <div className="mb-5">
 
-          <h2 className="text-lg font-semibold text-ink">
+          <h2 className="font-display text-lg font-semibold text-ink">
             AI Clause Explanation
           </h2>
 
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-sm text-text-muted">
             Select a clause from the agreement and
             SmartLease AI will explain it in simple
             language.
@@ -1390,7 +1584,7 @@ const Analysis = () => {
             placeholder="Example: The tenant shall provide 30 days written notice before termination..."
             rows={5}
             disabled={!hasExtractedText}
-            className="w-full rounded-xl border border-border/80 bg-paper/50 px-5 py-4 text-sm text-ink outline-none transition-all duration-300 hover:border-lease-300 focus:border-lease-500 focus:bg-white focus:ring-4 focus:ring-lease-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-xl border border-border bg-paper px-4 py-3 text-sm text-ink outline-none transition focus:border-lease-500 focus:bg-white focus:ring-2 focus:ring-lease-500/20 disabled:cursor-not-allowed disabled:opacity-60"
           />
 
           <div className="mt-3 flex flex-wrap gap-2">
@@ -1403,7 +1597,7 @@ const Analysis = () => {
                   'Termination: Either party may terminate the agreement by providing 30 days written notice.'
                 )
               }
-              className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink-muted hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-border bg-paper px-3 py-2 text-xs font-medium text-ink hover:bg-paper-card disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               Termination Clause
             </button>
@@ -1416,7 +1610,7 @@ const Analysis = () => {
                   'Subletting: The tenant may not transfer or sublet the property without written permission.'
                 )
               }
-              className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink-muted hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-border bg-paper px-3 py-2 text-xs font-medium text-ink hover:bg-paper-card disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               Subletting Clause
             </button>
@@ -1429,7 +1623,7 @@ const Analysis = () => {
                   'Maintenance: The tenant is responsible for normal day-to-day maintenance while the landlord is responsible for structural repairs.'
                 )
               }
-              className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink-muted hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-border bg-paper px-3 py-2 text-xs font-medium text-ink hover:bg-paper-card disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               Maintenance Clause
             </button>
@@ -1437,7 +1631,7 @@ const Analysis = () => {
           </div>
 
           {clauseError && (
-            <div className="mt-3 rounded-lg border border-bad-200 bg-bad-50 px-4 py-3 text-sm text-bad-700">
+            <div className="mt-3 rounded-lg border border-risk-red/30 bg-risk-red-bg px-4 py-3 text-sm text-risk-red">
               {clauseError}
             </div>
           )}
@@ -1450,8 +1644,9 @@ const Analysis = () => {
               !selectedClause.trim() ||
               !hasExtractedText
             }
-            className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-ink to-ink-muted px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-ink/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-ink-dark to-ink px-6 py-3 text-sm font-semibold text-paper shadow-sm transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
+            <Sparkles className="h-4 w-4 text-gold" />
             {clauseLoading
               ? 'AI is analyzing...'
               : 'Explain Clause'}
@@ -1464,7 +1659,7 @@ const Analysis = () => {
 
             <div className="mb-3 flex items-center gap-2">
 
-              <div className="grid h-8 w-8 place-items-center rounded-full bg-white text-sm font-bold text-ink">
+              <div className="grid h-8 w-8 place-items-center rounded-full bg-ink text-xs font-bold text-gold">
                 AI
               </div>
 
@@ -1474,11 +1669,9 @@ const Analysis = () => {
 
             </div>
 
-            <div className="whitespace-pre-wrap text-sm leading-7 text-ink-muted">
-              {clauseExplanation}
-            </div>
+            <FormattedAIContent content={clauseExplanation} />
 
-            <div className="mt-4 border-t border-border pt-3 text-xs text-ink-muted">
+            <div className="mt-4 border-t border-border pt-3 text-xs text-text-muted">
               AI-generated explanation. This is not
               legal advice.
             </div>
@@ -1489,7 +1682,7 @@ const Analysis = () => {
       </div>
 
       {/* AI Actions */}
-      <div className="mt-6 rounded-2xl border border-lease-200/60 bg-gradient-to-br from-lease-50 to-white p-7 shadow-sm transition-all duration-300 hover:shadow-md hover:border-lease-300">
+      <div className="mt-6 rounded-2xl border border-lease-200 bg-gradient-to-br from-lease-50 to-white p-6 shadow-sm">
 
         <p className="font-display text-base font-semibold text-ink">
           AI agreement intelligence
@@ -1500,7 +1693,7 @@ const Analysis = () => {
           agreement.
         </p>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2.5">
 
           <button
             onClick={generateSummary}
@@ -1508,7 +1701,7 @@ const Analysis = () => {
               summaryLoading ||
               !hasExtractedText
             }
-            className="rounded-lg bg-lease-600 px-4 py-2 text-xs font-medium text-white hover:bg-lease-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-lease-600 px-4 py-2 text-xs font-semibold text-white hover:bg-lease-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             {summaryLoading
               ? 'Generating Summary...'
@@ -1521,7 +1714,7 @@ const Analysis = () => {
               riskLoading ||
               !hasExtractedText
             }
-            className="rounded-lg border border-border bg-white px-4 py-2 text-xs font-medium text-ink hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-border bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-paper-card disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             {riskLoading
               ? 'Checking Risks...'
@@ -1534,7 +1727,7 @@ const Analysis = () => {
                 `/chat/${agreementId}`
               )
             }
-            className="rounded-lg border border-border bg-white px-4 py-2 text-xs font-medium text-ink hover:bg-paper"
+            className="rounded-lg border border-border bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-paper-card cursor-pointer"
           >
             Ask AI
           </button>

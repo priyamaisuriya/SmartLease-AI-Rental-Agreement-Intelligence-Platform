@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Send, Bot, ArrowLeft, ChevronDown } from 'lucide-react';
+import { Send, Bot, ArrowLeft, ChevronDown, FileText, Sparkles, Upload, X } from 'lucide-react';
 import api from '../services/api';
 
 const defaultSuggestions = [
@@ -23,10 +23,12 @@ const Chat = () => {
   const [selectedRentalId, setSelectedRentalId] = useState('');
 
   // Standalone Document States
+  const [selectedFile, setSelectedFile] = useState(null);
   const [standaloneText, setStandaloneText] = useState('');
   const [standaloneName, setStandaloneName] = useState('');
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const fileInputRef = useRef(null);
 
   const [loading, setLoading] = useState(true);
   const [loadingRentals, setLoadingRentals] = useState(false);
@@ -297,6 +299,49 @@ const getAIResponseText = (data) => {
   );
 };
 
+const handleUploadAndChat = async () => {
+  if (!selectedFile || uploadingDoc) {
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('document', selectedFile);
+
+  try {
+    setUploadingDoc(true);
+    setUploadError('');
+    const res = await api.post('/ai/chat/upload', formData);
+
+    const extracted = res.data?.extractedText;
+    if (!extracted || !String(extracted).trim()) {
+      setUploadError('No readable text could be extracted from this document.');
+      return;
+    }
+
+    setStandaloneText(extracted);
+    setStandaloneName(selectedFile.name);
+    setMessages([]);
+    setError('');
+  } catch (err) {
+    console.error('Upload failed:', err);
+    setUploadError(err.response?.data?.message || 'Failed to upload and extract text.');
+  } finally {
+    setUploadingDoc(false);
+  }
+};
+
+const handleResetSelection = () => {
+  setStandaloneText('');
+  setStandaloneName('');
+  setSelectedFile(null);
+  setUploadError('');
+  setMessages([]);
+  setError('');
+  if (agreementId) {
+    navigate('/chat');
+  }
+};
+
 // =====================================================
 // SEND QUESTION
 // =====================================================
@@ -308,7 +353,7 @@ const handleSend = async (customText = null) => {
       : inputValue
   ).trim();
 
-  if (!text || sending || !agreementId) {
+  if (!text || sending || (!agreementId && !standaloneText)) {
     return;
   }
 
@@ -332,14 +377,20 @@ const handleSend = async (customText = null) => {
         response = await api.post('/ai/chat', {
           documentText: standaloneText,
           question: text,
-          history: messages
+          history: messages.map((m) => ({
+            role: m.role,
+            content: m.text,
+          })),
         });
       } else {
         response = await api.post(
           `/ai/agreements/${agreementId}/ask`,
           {
             question: text,
-            history: messages
+            history: messages.map((m) => ({
+              role: m.role,
+              content: m.text,
+            })),
           }
         );
       }
@@ -469,11 +520,11 @@ if (loading || loadingRentals) {
 // NO AGREEMENT SELECTED
 // =====================================================
 
-if (!agreementId) {
+if (!agreementId && !standaloneText) {
   return (
     <div className="fade-in">
 
-      <div className="rounded-xl2 border border-border bg-white px-6 py-10">
+      <div className="rounded-2xl border border-border bg-white px-6 py-10 shadow-sm">
 
         <div className="mx-auto max-w-2xl">
 
@@ -550,39 +601,77 @@ if (!agreementId) {
           {/* Upload Document Form */}
           <div className="mt-8 border-t border-border pt-8">
             <h2 className="font-display text-lg font-semibold text-ink mb-2">Or Upload a Document</h2>
-            <p className="text-sm text-text-muted mb-4">Upload a PDF or DOCX to chat directly with it.</p>
-            
-            <input 
-              type="file" 
-              accept=".pdf,.doc,.docx"
-              onChange={async (e) => {
-                const file = e.target.files[0];
+            <p className="text-sm text-text-muted mb-4">
+              Upload your own rental agreement (PDF or DOCX) to chat directly with AI.
+            </p>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.docx"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
                 if (!file) return;
-                
-                const formData = new FormData();
-                formData.append('document', file);
-                
-                try {
-                  setUploadingDoc(true);
-                  setUploadError('');
-                  const res = await api.post('/ai/chat/upload', formData, {
-                    headers: { 'Content-Type': 'multipart/form-data' }
-                  });
-                  setStandaloneText(res.data.extractedText);
-                  setStandaloneName(file.name);
-                  setMessages([]);
-                } catch (err) {
-                  console.error('Upload failed:', err);
-                  setUploadError(err.response?.data?.message || 'Failed to upload and extract text.');
-                } finally {
-                  setUploadingDoc(false);
+                if (file.size > 10 * 1024 * 1024) {
+                  setUploadError('File size must be 10 MB or less.');
+                  return;
                 }
+                setSelectedFile(file);
+                setUploadError('');
               }}
               disabled={uploadingDoc}
-              className="block w-full text-sm text-text-muted file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-lease-50 file:text-lease-700 hover:file:bg-lease-100 disabled:opacity-50"
+              className="hidden"
             />
-            {uploadingDoc && <p className="mt-2 text-xs text-lease-600">Uploading and extracting text...</p>}
-            {uploadError && <p className="mt-2 text-xs text-red-600">{uploadError}</p>}
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingDoc}
+                className="inline-flex items-center gap-2 rounded-lg bg-lease-50 px-4 py-2.5 text-sm font-semibold text-lease-700 border border-lease-200 hover:bg-lease-100 disabled:opacity-50 cursor-pointer"
+              >
+                <Upload className="w-4 h-4" />
+                <span>{selectedFile ? 'Change File' : 'Choose File'}</span>
+              </button>
+
+              {selectedFile ? (
+                <div className="flex items-center gap-2 rounded-lg border border-border bg-paper px-3 py-2 text-xs text-ink max-w-xs">
+                  <FileText className="w-4 h-4 text-lease-600 shrink-0" />
+                  <span className="truncate font-medium">{selectedFile.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedFile(null);
+                      setUploadError('');
+                    }}
+                    disabled={uploadingDoc}
+                    className="text-text-muted hover:text-ink cursor-pointer"
+                    title="Remove file"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <span className="text-xs text-text-muted">No file chosen (PDF or DOCX, max 10 MB)</span>
+              )}
+            </div>
+
+            {selectedFile && (
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={handleUploadAndChat}
+                  disabled={uploadingDoc}
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-ink-dark to-ink px-5 py-2.5 text-sm font-semibold text-paper shadow-sm hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 text-gold" />
+                  <span>{uploadingDoc ? 'Processing document...' : 'Chat with AI'}</span>
+                </button>
+              </div>
+            )}
+
+            {uploadError && <p className="mt-3 text-xs text-risk-red">{uploadError}</p>}
           </div>
 
           {/* Selected rental information */}
@@ -755,17 +844,15 @@ return (
             LEFT SIDEBAR
         ================================================= */}
 
-      <aside className="hidden flex-col rounded-xl2 border border-border bg-white p-4 lg:flex">
+      <aside className="hidden flex-col rounded-2xl border border-border bg-white p-4 shadow-sm lg:flex">
 
         <button
           type="button"
-          onClick={() =>
-            navigate('/chat')
-          }
-          className="mb-4 flex items-center gap-2 text-xs font-medium text-text-muted hover:text-ink"
+          onClick={handleResetSelection}
+          className="mb-4 flex items-center gap-2 text-xs font-medium text-text-muted hover:text-ink cursor-pointer"
         >
           <ArrowLeft size={14} />
-          Change Rental
+          {standaloneText ? 'Change Document' : 'Change Rental'}
         </button>
 
         <p className="text-xs font-medium uppercase tracking-wide text-text-faint">
@@ -831,7 +918,7 @@ return (
             MAIN CHAT
         ================================================= */}
 
-      <div className="flex h-full flex-col rounded-xl2 border border-border bg-white">
+      <div className="flex h-full flex-col rounded-2xl border border-border bg-white shadow-sm">
 
         {/* Header */}
         <div className="border-b border-border px-5 py-4">
@@ -849,13 +936,21 @@ return (
               </p>
             </div>
 
-            {!standaloneText && (
+            {standaloneText ? (
+              <button
+                type="button"
+                onClick={handleResetSelection}
+                className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-paper cursor-pointer"
+              >
+                Upload Another
+              </button>
+            ) : (
               <button
                 type="button"
                 onClick={() =>
                   navigate(`/analysis/${agreementId}`)
                 }
-                className="hidden rounded-lg border border-border px-3 py-2 text-xs font-medium text-text-muted hover:bg-paper sm:block"
+                className="hidden rounded-lg border border-border px-3 py-2 text-xs font-medium text-text-muted hover:bg-paper sm:block cursor-pointer"
               >
                 View Analysis
               </button>
@@ -871,11 +966,11 @@ return (
           {messages.length === 0 && (
             <div className="flex gap-2.5">
 
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-signal-100 text-signal-600">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold/15 text-gold-deep">
                 <Bot size={15} />
               </span>
 
-              <div className="max-w-[80%] rounded-xl2 rounded-tl-sm border border-border bg-paper px-4 py-2.5 text-sm leading-relaxed text-ink">
+              <div className="max-w-[80%] rounded-2xl rounded-tl-sm border border-border bg-paper px-4 py-2.5 text-sm leading-relaxed text-ink">
                 Hello! I can help you understand this
                 rental agreement. Ask me about rent,
                 deposit, notice period, termination,
@@ -894,7 +989,7 @@ return (
                   key={index}
                   className="flex justify-end"
                 >
-                  <div className="max-w-[80%] rounded-xl2 rounded-tr-sm bg-lease-600 px-4 py-2.5 text-sm text-white">
+                  <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-lease-600 px-4 py-2.5 text-sm text-white">
                     {message.text}
                   </div>
                 </div>
@@ -907,11 +1002,11 @@ return (
                 className="flex gap-2.5"
               >
 
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-signal-100 text-signal-600">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold/15 text-gold-deep">
                   <Bot size={15} />
                 </span>
 
-                <div className="max-w-[80%] whitespace-pre-line rounded-xl2 rounded-tl-sm border border-border bg-paper px-4 py-2.5 text-sm leading-relaxed text-ink">
+                <div className="max-w-[80%] whitespace-pre-line rounded-2xl rounded-tl-sm border border-border bg-paper px-4 py-2.5 text-sm leading-relaxed text-ink">
                   {message.text}
                 </div>
 
@@ -922,11 +1017,11 @@ return (
           {sending && (
             <div className="flex gap-2.5">
 
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-signal-100 text-signal-600">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold/15 text-gold-deep">
                 <Bot size={15} />
               </span>
 
-              <div className="rounded-xl2 rounded-tl-sm border border-border bg-paper px-4 py-2.5 text-sm text-text-faint">
+              <div className="rounded-2xl rounded-tl-sm border border-border bg-paper px-4 py-2.5 text-sm text-text-faint">
                 AI is thinking...
               </div>
 

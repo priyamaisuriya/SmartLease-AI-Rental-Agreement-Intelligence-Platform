@@ -39,6 +39,24 @@ const resolveAttachmentUrl = (url) => {
   return `${API_ORIGIN}${url}`;
 };
 
+const ChatUserAvatar = ({ src, name, initials, className = 'w-10 h-10 text-xs' }) => {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const resolved = resolveAttachmentUrl(src);
+
+  if (resolved && failedSrc !== resolved) {
+    return (
+      <img
+        src={resolved}
+        alt={name || 'User'}
+        onError={() => setFailedSrc(resolved)}
+        className={`${className} rounded-full object-cover`}
+      />
+    );
+  }
+
+  return <span>{initials}</span>;
+};
+
 const TENANT_QUICK_REPLIES = [
   'Hello! Is this property still available for rent?',
   'Can I schedule a visit to inspect the property?',
@@ -629,16 +647,13 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
                   >
                     {/* Avatar */}
                     <div className="relative shrink-0">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-ink-dark to-[#1d2b45] text-white flex items-center justify-center font-bold text-xs shadow-inner">
-                        {other?.profileImage ? (
-                          <img
-                            src={other.profileImage}
-                            alt={other.name}
-                            className="w-full h-full rounded-full object-cover"
-                          />
-                        ) : (
-                          getInitials(other?.name)
-                        )}
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-ink-dark to-[#1d2b45] text-white flex items-center justify-center font-bold text-xs shadow-inner overflow-hidden">
+                        <ChatUserAvatar
+                          src={other?.profileImage}
+                          name={other?.name}
+                          initials={getInitials(other?.name)}
+                          className="w-full h-full"
+                        />
                       </div>
                       <span className="w-2.5 h-2.5 bg-good-500 rounded-full border-2 border-white absolute bottom-0 right-0"></span>
                     </div>
@@ -717,16 +732,13 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
                   </button>
 
                   {/* Avatar */}
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-ink-dark to-[#1d2b45] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                    {otherUser?.profileImage ? (
-                      <img
-                        src={otherUser.profileImage}
-                        alt={otherUser.name}
-                        className="w-full h-full rounded-full object-cover"
-                      />
-                    ) : (
-                      getInitials(otherUser?.name)
-                    )}
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-ink-dark to-[#1d2b45] text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
+                    <ChatUserAvatar
+                      src={otherUser?.profileImage}
+                      name={otherUser?.name}
+                      initials={getInitials(otherUser?.name)}
+                      className="w-full h-full"
+                    />
                   </div>
 
                   <div className="min-w-0">
@@ -852,8 +864,13 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
                           >
                             {/* Avatar for received message */}
                             {!isMine && (
-                              <div className="w-7 h-7 rounded-full bg-ink-dark text-white flex items-center justify-center text-[10px] font-bold shrink-0 mb-1">
-                                {getInitials(otherUser?.name)}
+                              <div className="w-7 h-7 rounded-full bg-ink-dark text-white flex items-center justify-center text-[10px] font-bold shrink-0 mb-1 overflow-hidden">
+                                <ChatUserAvatar
+                                  src={msg.sender?.profileImage || otherUser?.profileImage}
+                                  name={msg.sender?.name || otherUser?.name}
+                                  initials={getInitials(msg.sender?.name || otherUser?.name)}
+                                  className="w-full h-full"
+                                />
                               </div>
                             )}
 
@@ -1147,8 +1164,13 @@ const DirectChatBox = ({ currentRole = 'tenant' }) => {
                       className="p-3.5 rounded-xl hover:bg-paper/70 cursor-pointer flex items-center justify-between gap-3 transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-full bg-ink-dark text-white flex items-center justify-center font-bold text-xs shrink-0">
-                          {getInitials(targetUser?.name)}
+                        <div className="w-10 h-10 rounded-full bg-ink-dark text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
+                          <ChatUserAvatar
+                            src={targetUser?.profileImage}
+                            name={targetUser?.name}
+                            initials={getInitials(targetUser?.name)}
+                            className="w-full h-full"
+                          />
                         </div>
 
                         <div className="min-w-0 text-left">

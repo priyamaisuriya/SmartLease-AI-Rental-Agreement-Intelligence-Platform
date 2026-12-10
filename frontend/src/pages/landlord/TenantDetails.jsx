@@ -2,8 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Phone,
-  Mail,
   FileText,
   Calendar,
   Building,
@@ -227,16 +225,6 @@ const TenantDetails = () => {
     tenant.name ||
     activeRental?.tenantName ||
     'Tenant';
-
-  const tenantEmail =
-    tenant.email ||
-    activeRental?.tenantEmail ||
-    '';
-
-  const tenantPhone =
-    tenant.phone ||
-    activeRental?.tenantPhone ||
-    '';
 
   // ============================================================
   // PROPERTY INFORMATION
@@ -551,44 +539,7 @@ const TenantDetails = () => {
             </p>
 
             {/* CONTACT */}
-            <div className="flex justify-center gap-4 mt-6">
-
-              {tenantPhone ? (
-                <a
-                  href={`tel:${tenantPhone}`}
-                  className="flex items-center gap-2 px-4 py-2 bg-paper border border-border rounded-lg text-sm font-medium text-ink hover:bg-border/50 transition-colors"
-                >
-                  <Phone className="w-4 h-4 text-good-600" />
-                  Call
-                </a>
-              ) : (
-                <button
-                  disabled
-                  className="flex items-center gap-2 px-4 py-2 bg-paper border border-border rounded-lg text-sm font-medium text-text-muted opacity-50 cursor-not-allowed"
-                >
-                  <Phone className="w-4 h-4" />
-                  Call
-                </button>
-              )}
-
-              {tenantEmail ? (
-                <a
-                  href={`mailto:${tenantEmail}`}
-                  className="flex items-center gap-2 px-4 py-2 bg-paper border border-border rounded-lg text-sm font-medium text-ink hover:bg-border/50 transition-colors"
-                >
-                  <Mail className="w-4 h-4 text-signal-600" />
-                  Email
-                </a>
-              ) : (
-                <button
-                  disabled
-                  className="flex items-center gap-2 px-4 py-2 bg-paper border border-border rounded-lg text-sm font-medium text-text-muted opacity-50 cursor-not-allowed"
-                >
-                  <Mail className="w-4 h-4" />
-                  Email
-                </button>
-              )}
-
+            <div className="flex justify-center mt-6">
               <Link
                 to={`/landlord/messages?recipient=${id}&property=${propertyId || ''}`}
                 className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-ink-dark to-[#101a2e] text-white rounded-lg text-sm font-medium hover:opacity-90 transition-colors shadow-2xs"
@@ -597,7 +548,6 @@ const TenantDetails = () => {
                 <MessageSquare className="w-4 h-4 text-gold" />
                 Chat
               </Link>
-
             </div>
           </div>
 

@@ -954,7 +954,7 @@ router.put(
   auth,
   async (req, res) => {
     try {
-      const { currentPassword, newPassword } = req.body;
+      const { currentPassword, newPassword } = req.body || {};
 
       if (!currentPassword || !newPassword) {
         return res.status(400).json({
@@ -978,8 +978,10 @@ router.put(
         return res.status(400).json({ message: 'Incorrect current password.' });
       }
 
-      user.password = await bcrypt.hash(newPassword, 10);
-      await user.save();
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      await User.findByIdAndUpdate(req.user.id, {
+        $set: { password: hashedPassword }
+      });
 
       return res.status(200).json({
         message: 'Password changed successfully.'
