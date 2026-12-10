@@ -264,7 +264,7 @@ const AdminLayout = () => {
       {/* Main column */}
       <div className="flex-1 min-w-0 flex flex-col h-screen">
         {/* Topbar */}
-        <header className="px-10 pt-[26px] flex items-center justify-between gap-4">
+        <header className="px-4 sm:px-6 lg:px-8 pt-[26px] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button onClick={() => setMobileMenuOpen(true)} className="p-1 -ml-2 text-ink lg:hidden">
               <Menu size={20} />
@@ -369,7 +369,7 @@ const AdminLayout = () => {
         </header>
 
         {/* Page container */}
-        <main id="page-container" className="flex-1 overflow-y-auto scroll-thin px-10 pt-5 pb-12">
+        <main id="page-container" className="flex-1 overflow-y-auto scroll-thin px-4 sm:px-6 lg:px-8 pt-5 pb-12">
           <Outlet />
         </main>
       </div>

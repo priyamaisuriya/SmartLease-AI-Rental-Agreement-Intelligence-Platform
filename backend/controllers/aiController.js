@@ -43,7 +43,7 @@ const recordAIUsage = async ({
             agreement,
             operation,
             model:
-                process.env.GEMINI_MODEL || '',
+                process.env.GEMINI_MODEL || 'gemini-3.7-flash',
             status,
             errorMessage
         });

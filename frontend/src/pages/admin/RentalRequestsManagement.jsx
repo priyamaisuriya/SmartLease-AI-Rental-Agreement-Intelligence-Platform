@@ -1,14 +1,37 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Search, Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  Search,
+  Eye,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  RotateCcw,
+  Building2,
+  User,
+  Calendar,
+  ExternalLink,
+} from 'lucide-react';
 import StatusBadge from '../../components/admin/StatusBadge';
 import api from '../../services/api';
 
 const PAGE_SIZE = 20;
 
 const STATUS_OPTIONS = [
-  'pending', 'accepted', 'rejected', 'agreement_pending', 'agreement_accepted',
-  'payment_pending', 'payment_success', 'confirmed', 'active', 'completed',
-  'cancelled', 'expired', 'conflict',
+  'pending',
+  'accepted',
+  'rejected',
+  'agreement_pending',
+  'agreement_accepted',
+  'payment_pending',
+  'payment_success',
+  'confirmed',
+  'active',
+  'completed',
+  'cancelled',
+  'expired',
+  'conflict',
 ];
 
 const statusLabel = (status) =>
@@ -19,7 +42,12 @@ const fmtDate = (value) => {
   const d = new Date(value);
   return Number.isNaN(d.getTime())
     ? '—'
-    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    : d.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
 };
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
@@ -38,12 +66,14 @@ const RentalRequestsManagement = () => {
   const [page, setPage] = useState(1);
 
   useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === search) return;
     const t = setTimeout(() => {
-      setSearch(searchInput.trim());
+      setSearch(trimmed);
       setPage(1);
     }, 350);
     return () => clearTimeout(t);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   const fetchRentals = useCallback(async () => {
     try {
@@ -63,142 +93,335 @@ const RentalRequestsManagement = () => {
     }
   }, [page, search, status]);
 
+  const loadStats = useCallback(async () => {
+    try {
+      const res = await api.get('/admin/rentals/stats');
+      setStats(res.data);
+    } catch {
+      // Stats are optional context; the table still works without them.
+    }
+  }, []);
+
   useEffect(() => {
     fetchRentals();
   }, [fetchRentals]);
 
   useEffect(() => {
-    const loadStats = async () => {
-      try {
-        const res = await api.get('/admin/rentals/stats');
-        setStats(res.data);
-      } catch (err) {
-        // Stats are optional context; the table still works without them.
-      }
-    };
     loadStats();
-  }, []);
+  }, [loadStats]);
+
+  const handleResetFilters = () => {
+    setSearchInput('');
+    setSearch('');
+    setStatus('');
+    setPage(1);
+  };
+
+  const handleQuickFilter = (filterKey) => {
+    setStatus((prev) => (prev === filterKey ? '' : filterKey));
+    setPage(1);
+  };
+
+  const hasFilters = Boolean(searchInput || status);
 
   const inputCls =
-    'px-3 py-2 bg-paper border border-border rounded-lg text-sm focus:outline-none focus:border-lease-500 focus:ring-1 focus:ring-lease-500';
+    'px-3 py-2 bg-paper border border-border rounded-lg text-sm text-ink focus:outline-none focus:border-lease-500 focus:ring-1 focus:ring-lease-500';
+
+  const statCards = stats
+    ? [
+        { key: '', label: 'Total Requests', value: stats.total, colorCls: 'text-ink' },
+        { key: 'pending', label: 'Pending', value: stats.pending, colorCls: 'text-risk-amber' },
+        { key: 'confirmed', label: 'Confirmed', value: stats.confirmed, colorCls: 'text-lease-600' },
+        { key: 'active', label: 'Active', value: stats.active, colorCls: 'text-good-700' },
+        { key: 'conflict', label: 'Conflicts', value: stats.conflict, colorCls: 'text-risk-red' },
+      ]
+    : [];
 
   return (
     <div className="space-y-6 fade-in pb-8 w-full min-w-0">
-      <div>
-        <h1 className="text-2xl font-display font-bold text-ink">Rental Requests</h1>
-        <p className="text-text-muted mt-1 text-sm">Track every rental request through the booking workflow.</p>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-display font-bold text-ink">Rental Requests</h1>
+          <p className="text-text-muted mt-1 text-sm">
+            Track every rental request across booking, agreement, and payment stages.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            fetchRentals();
+            loadStats();
+          }}
+          className="inline-flex items-center gap-2 self-start sm:self-auto px-3.5 py-2 bg-white border border-border rounded-lg text-sm font-medium text-ink hover:bg-paper transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+        >
+          <RefreshCw className={`w-4 h-4 text-text-muted ${loading ? 'animate-spin' : ''}`} />
+          <span>Refresh</span>
+        </button>
       </div>
 
+      {/* Clickable Summary Cards */}
       {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-          {[
-            ['Total', stats.total, 'text-ink'],
-            ['Pending', stats.pending, 'text-risk-amber'],
-            ['Confirmed', stats.confirmed, 'text-lease-600'],
-            ['Active', stats.active, 'text-good-700'],
-            ['Conflicts', stats.conflict, 'text-risk-red'],
-          ].map(([label, value, colorCls]) => (
-            <div key={label} className="bg-white border border-border rounded-xl p-4 shadow-2xs">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">{label}</div>
-              <div className={`text-2xl font-display font-bold mt-1 ${colorCls}`}>{value ?? 0}</div>
-            </div>
-          ))}
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5">
+          {statCards.map((card) => {
+            const isSelected = card.key ? status === card.key : status === '';
+            return (
+              <button
+                key={card.label}
+                type="button"
+                onClick={() => (card.key ? handleQuickFilter(card.key) : handleResetFilters())}
+                className={`text-left bg-white border rounded-xl p-4 transition-all cursor-pointer min-w-0 ${
+                  isSelected && card.key
+                    ? 'border-lease-600 ring-1 ring-lease-500 shadow-sm'
+                    : 'border-border hover:border-lease-500/40'
+                }`}
+              >
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted truncate">
+                  {card.label}
+                </div>
+                <div className={`text-2xl font-display font-bold mt-1 ${card.colorCls}`}>
+                  {card.value ?? 0}
+                </div>
+              </button>
+            );
+          })}
         </div>
       )}
 
+      {/* Main Card */}
       <div className="bg-white border border-border rounded-xl shadow-sm overflow-hidden flex flex-col w-full min-w-0">
-        <div className="p-4 border-b border-border flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        {/* Search & Filter Toolbar */}
+        <div className="p-4 border-b border-border flex flex-col md:flex-row md:items-center gap-3">
           <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-text-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search by tenant, landlord, or property..."
+              placeholder="Search by tenant, landlord, property, or city..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               className={`${inputCls} w-full pl-9`}
             />
           </div>
-          <select
-            value={status}
-            onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-            className={`${inputCls} w-full sm:w-52 shrink-0`}
-          >
-            <option value="">All statuses</option>
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>{statusLabel(s)}</option>
-            ))}
-          </select>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <select
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
+              className={`${inputCls} w-full sm:w-52`}
+            >
+              <option value="">All statuses</option>
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {statusLabel(s)}
+                </option>
+              ))}
+            </select>
+
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-paper text-xs font-medium text-ink hover:bg-paper-card cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset
+              </button>
+            )}
+          </div>
         </div>
 
-        {error && <div className="p-4 text-sm text-risk-red bg-risk-red-bg border-b border-risk-red/20">{error}</div>}
+        {error && (
+          <div className="p-4 text-sm text-risk-red bg-risk-red-bg border-b border-risk-red/20">
+            {error}
+          </div>
+        )}
 
-        <div className="w-full overflow-x-auto scroll-thin">
-          <table className="w-full min-w-[920px] text-left text-sm border-collapse">
+        {/* Mobile Card View (< md) */}
+        <div className="md:hidden divide-y divide-border">
+          {loading ? (
+            <div className="p-8 text-center text-sm text-text-muted">Loading rental requests...</div>
+          ) : rentals.length === 0 ? (
+            <div className="p-8 text-center text-sm text-text-muted">No rental requests found.</div>
+          ) : (
+            rentals.map((r) => (
+              <div key={r._id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-ink text-sm truncate">
+                      {r.property?.title || 'Unknown Property'}
+                    </div>
+                    <div className="text-xs text-text-muted truncate mt-0.5">
+                      {[r.property?.city, r.property?.state].filter(Boolean).join(', ') || 'Location N/A'}
+                    </div>
+                  </div>
+                  <div className="shrink-0">
+                    <StatusBadge status={statusLabel(r.status)} />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs bg-paper rounded-lg p-3 border border-border/60">
+                  <div className="min-w-0">
+                    <span className="text-text-muted block">Tenant</span>
+                    <span className="font-medium text-ink truncate block">
+                      {r.tenant?.name || 'Unknown'}
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-text-muted block">Landlord</span>
+                    <span className="font-medium text-ink truncate block">
+                      {r.landlord?.name || 'Unknown'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-text-muted block">Rent</span>
+                    <span className="font-semibold text-ink">{money(r.monthlyRent)}/mo</span>
+                  </div>
+                  <div>
+                    <span className="text-text-muted block">Requested</span>
+                    <span className="font-medium text-ink">{fmtDate(r.createdAt)}</span>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-text-muted block">Rental Period</span>
+                    <span className="font-medium text-ink">
+                      {fmtDate(r.startDate)} – {fmtDate(r.endDate)}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setRequestToView(r)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-paper text-xs font-medium text-ink hover:bg-paper-card cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5 text-lease-600" />
+                  View Details
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop / Tablet Table View (md+) */}
+        <div className="hidden md:block w-full overflow-x-auto scroll-thin">
+          <table className="w-full min-w-[740px] text-left text-sm border-collapse">
             <thead className="bg-paper-card/80 text-text-muted text-[11px] font-semibold uppercase tracking-wider border-b border-border">
               <tr>
+                <th className="px-4 py-3.5 whitespace-nowrap">Property & Landlord</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Tenant</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Property</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Landlord</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Rental Period</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Monthly Rent</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Requested</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Rent & Deposit</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Status</th>
                 <th className="px-4 py-3.5 whitespace-nowrap text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {loading ? (
-                <tr><td colSpan={8} className="px-4 py-10 text-center text-text-muted">Loading rental requests...</td></tr>
-              ) : rentals.length === 0 ? (
-                <tr><td colSpan={8} className="px-4 py-10 text-center text-text-muted">No rental requests found.</td></tr>
-              ) : rentals.map((r) => (
-                <tr key={r._id} className="hover:bg-paper/70 transition-colors">
-                  <td className="px-4 py-3.5 font-medium text-ink max-w-[160px]">
-                    <div className="truncate" title={r.tenant?.name || 'Unknown'}>
-                      {r.tenant?.name || 'Unknown'}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5 text-ink max-w-[200px]">
-                    <div className="truncate" title={r.property?.title || 'Unknown Property'}>
-                      {r.property?.title || 'Unknown Property'}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5 text-text-muted max-w-[160px]">
-                    <div className="truncate" title={r.landlord?.name || 'Unknown'}>
-                      {r.landlord?.name || 'Unknown'}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5 whitespace-nowrap text-ink text-xs sm:text-sm">
-                    {fmtDate(r.startDate)} – {fmtDate(r.endDate)}
-                  </td>
-                  <td className="px-4 py-3.5 whitespace-nowrap font-medium text-ink">
-                    {money(r.monthlyRent)}
-                  </td>
-                  <td className="px-4 py-3.5 whitespace-nowrap text-text-muted text-xs sm:text-sm">
-                    {fmtDate(r.createdAt)}
-                  </td>
-                  <td className="px-4 py-3.5 whitespace-nowrap">
-                    <StatusBadge status={statusLabel(r.status)} />
-                  </td>
-                  <td className="px-4 py-3.5 whitespace-nowrap text-right">
-                    <button
-                      type="button"
-                      onClick={() => setRequestToView(r)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-paper text-xs font-medium text-ink hover:bg-paper-card hover:border-lease-500/40 transition-colors cursor-pointer"
-                      title="View Request Details"
-                    >
-                      <Eye className="w-3.5 h-3.5 text-lease-600" />
-                      <span>View</span>
-                    </button>
+                <tr>
+                  <td colSpan={6} className="px-4 py-10 text-center text-text-muted">
+                    Loading rental requests...
                   </td>
                 </tr>
-              ))}
+              ) : rentals.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-10 text-center text-text-muted">
+                    No rental requests found.
+                  </td>
+                </tr>
+              ) : (
+                rentals.map((r) => (
+                  <tr key={r._id} className="hover:bg-paper/70 transition-colors">
+                    <td className="px-4 py-3.5 align-top max-w-[230px]">
+                      <div className="min-w-0">
+                        {r.property?._id ? (
+                          <Link
+                            to={`/admin/properties/${r.property._id}`}
+                            className="font-semibold text-ink hover:text-lease-600 hover:underline block truncate"
+                            title={r.property.title}
+                          >
+                            {r.property.title || 'Unknown Property'}
+                          </Link>
+                        ) : (
+                          <div className="font-semibold text-ink truncate">
+                            {r.property?.title || 'Unknown Property'}
+                          </div>
+                        )}
+                        <div className="text-xs text-text-muted truncate mt-0.5">
+                          Landlord: {r.landlord?.name || 'Unknown'}
+                          {r.property?.city ? ` · ${r.property.city}` : ''}
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-3.5 align-top max-w-[180px]">
+                      <div className="min-w-0">
+                        {r.tenant?._id ? (
+                          <Link
+                            to={`/admin/users/${r.tenant._id}`}
+                            className="font-medium text-ink hover:text-lease-600 hover:underline block truncate"
+                            title={r.tenant.name}
+                          >
+                            {r.tenant.name || 'Unknown'}
+                          </Link>
+                        ) : (
+                          <div className="font-medium text-ink truncate">
+                            {r.tenant?.name || 'Unknown'}
+                          </div>
+                        )}
+                        {r.tenant?.email && (
+                          <div className="text-xs text-text-muted truncate mt-0.5" title={r.tenant.email}>
+                            {r.tenant.email}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                      <div className="text-xs sm:text-sm font-medium text-ink">
+                        {fmtDate(r.startDate)} – {fmtDate(r.endDate)}
+                      </div>
+                      <div className="text-xs text-text-muted mt-0.5">
+                        Requested {fmtDate(r.createdAt)}
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                      <div className="font-semibold text-ink">{money(r.monthlyRent)}/mo</div>
+                      <div className="text-xs text-text-muted mt-0.5">
+                        Deposit {money(r.securityDeposit)}
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                      <StatusBadge status={statusLabel(r.status)} />
+                    </td>
+
+                    <td className="px-4 py-3.5 align-top whitespace-nowrap text-right">
+                      <button
+                        type="button"
+                        onClick={() => setRequestToView(r)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-paper text-xs font-medium text-ink hover:bg-paper-card hover:border-lease-500/40 transition-colors cursor-pointer whitespace-nowrap"
+                        title="View Request Details"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-lease-600" />
+                        <span>View</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
 
+        {/* Pagination */}
         <div className="p-4 border-t border-border flex flex-wrap items-center justify-between gap-3 text-sm text-text-muted bg-paper/30">
-          <span>{pagination.total} request{pagination.total === 1 ? '' : 's'}</span>
+          <span>
+            {pagination.total} request{pagination.total === 1 ? '' : 's'}
+          </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -209,7 +432,9 @@ const RentalRequestsManagement = () => {
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-xs sm:text-sm">Page {pagination.page} of {Math.max(pagination.totalPages, 1)}</span>
+            <span className="text-xs sm:text-sm">
+              Page {pagination.page} of {Math.max(pagination.totalPages, 1)}
+            </span>
             <button
               type="button"
               onClick={() => setPage((p) => Math.min(pagination.totalPages || 1, p + 1))}
@@ -223,105 +448,194 @@ const RentalRequestsManagement = () => {
         </div>
       </div>
 
+      {/* Details Modal */}
       {requestToView && (
         <div
-          className="fixed inset-0 z-50 bg-ink-dark/40 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-ink-dark/45 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setRequestToView(null)}
         >
           <div
-            className="bg-white rounded-2xl shadow-xl border border-border w-full max-w-lg overflow-hidden"
+            className="bg-white rounded-2xl shadow-xl border border-border w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 p-5 border-b border-border">
-              <h3 className="font-display font-semibold text-ink text-lg">Rental Request Details</h3>
+            <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-border bg-paper/50 shrink-0">
+              <div className="min-w-0">
+                <h3 className="font-display font-semibold text-ink text-lg">
+                  Rental Request Details
+                </h3>
+                <p className="text-xs text-text-muted font-mono mt-0.5 truncate">
+                  ID: {requestToView._id}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setRequestToView(null)}
-                className="p-1 rounded-lg text-text-muted hover:text-ink hover:bg-paper cursor-pointer"
+                className="p-1.5 rounded-lg text-text-muted hover:text-ink hover:bg-paper cursor-pointer shrink-0"
                 aria-label="Close"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-5 space-y-5 max-h-[70vh] overflow-y-auto scroll-thin">
+
+            <div className="p-6 space-y-5 overflow-y-auto scroll-thin">
+              {/* Property Title & Status */}
               <div className="flex flex-wrap justify-between items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-display font-semibold text-ink text-lg break-words">
-                    {requestToView.property?.title || 'Unknown Property'}
-                  </h4>
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-lease-600 shrink-0" />
+                    <h4 className="font-display font-semibold text-ink text-lg break-words">
+                      {requestToView.property?.title || 'Unknown Property'}
+                    </h4>
+                  </div>
                   <p className="text-sm text-text-muted mt-0.5 break-words">
-                    {[requestToView.property?.address, requestToView.property?.city, requestToView.property?.state]
-                      .filter(Boolean).join(', ') || 'Location not specified'}
+                    {[
+                      requestToView.property?.address,
+                      requestToView.property?.city,
+                      requestToView.property?.state,
+                    ]
+                      .filter(Boolean)
+                      .join(', ') || 'Location not specified'}
                   </p>
+                  {requestToView.property?._id && (
+                    <Link
+                      to={`/admin/properties/${requestToView.property._id}`}
+                      onClick={() => setRequestToView(null)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-lease-600 hover:underline mt-1.5"
+                    >
+                      View Property Details
+                      <ExternalLink className="w-3 h-3" />
+                    </Link>
+                  )}
                 </div>
-                <StatusBadge status={statusLabel(requestToView.status)} />
+                <div className="shrink-0">
+                  <StatusBadge status={statusLabel(requestToView.status)} />
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-                <div className="rounded-xl bg-paper border border-border/60 p-3">
+              {/* Financial & Schedule Metrics */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="rounded-xl bg-paper border border-border/70 p-3.5">
                   <p className="text-xs text-text-muted">Monthly Rent</p>
-                  <p className="font-semibold text-ink mt-0.5">{money(requestToView.monthlyRent)}</p>
+                  <p className="font-semibold text-ink mt-0.5">
+                    {money(requestToView.monthlyRent)}
+                  </p>
                 </div>
-                <div className="rounded-xl bg-paper border border-border/60 p-3">
+                <div className="rounded-xl bg-paper border border-border/70 p-3.5">
                   <p className="text-xs text-text-muted">Security Deposit</p>
-                  <p className="font-semibold text-ink mt-0.5">{money(requestToView.securityDeposit)}</p>
+                  <p className="font-semibold text-ink mt-0.5">
+                    {money(requestToView.securityDeposit)}
+                  </p>
                 </div>
-                <div className="rounded-xl bg-paper border border-border/60 p-3">
-                  <p className="text-xs text-text-muted">Rental Period</p>
-                  <p className="font-medium text-ink mt-0.5 text-sm">{fmtDate(requestToView.startDate)} – {fmtDate(requestToView.endDate)}</p>
+                <div className="rounded-xl bg-paper border border-border/70 p-3.5">
+                  <p className="text-xs text-text-muted flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5" />
+                    Rental Period
+                  </p>
+                  <p className="font-medium text-ink mt-0.5 text-sm">
+                    {fmtDate(requestToView.startDate)} – {fmtDate(requestToView.endDate)}
+                  </p>
                 </div>
-                <div className="rounded-xl bg-paper border border-border/60 p-3">
+                <div className="rounded-xl bg-paper border border-border/70 p-3.5">
                   <p className="text-xs text-text-muted">Requested On</p>
-                  <p className="font-medium text-ink mt-0.5 text-sm">{fmtDate(requestToView.createdAt)}</p>
+                  <p className="font-medium text-ink mt-0.5 text-sm">
+                    {fmtDate(requestToView.createdAt)}
+                  </p>
                 </div>
+
                 {requestToView.agreementAcceptedAt && (
-                  <div className="rounded-xl bg-paper border border-border/60 p-3">
-                    <p className="text-xs text-text-muted">Agreement Accepted (v{requestToView.acceptedAgreementVersion})</p>
-                    <p className="font-medium text-ink mt-0.5 text-sm">{fmtDate(requestToView.agreementAcceptedAt)}</p>
+                  <div className="rounded-xl bg-paper border border-border/70 p-3.5">
+                    <p className="text-xs text-text-muted">
+                      Agreement Accepted (v{requestToView.acceptedAgreementVersion})
+                    </p>
+                    <p className="font-medium text-ink mt-0.5 text-sm">
+                      {fmtDate(requestToView.agreementAcceptedAt)}
+                    </p>
                   </div>
                 )}
                 {requestToView.paymentVerifiedAt && (
-                  <div className="rounded-xl bg-paper border border-border/60 p-3">
+                  <div className="rounded-xl bg-paper border border-border/70 p-3.5">
                     <p className="text-xs text-text-muted">Payment Verified</p>
-                    <p className="font-medium text-ink mt-0.5 text-sm">{fmtDate(requestToView.paymentVerifiedAt)}</p>
+                    <p className="font-medium text-ink mt-0.5 text-sm">
+                      {fmtDate(requestToView.paymentVerifiedAt)}
+                    </p>
                   </div>
                 )}
                 {requestToView.confirmedAt && (
-                  <div className="rounded-xl bg-paper border border-border/60 p-3">
+                  <div className="rounded-xl bg-paper border border-border/70 p-3.5">
                     <p className="text-xs text-text-muted">Booking Confirmed</p>
-                    <p className="font-medium text-ink mt-0.5 text-sm">{fmtDate(requestToView.confirmedAt)}</p>
+                    <p className="font-medium text-ink mt-0.5 text-sm">
+                      {fmtDate(requestToView.confirmedAt)}
+                    </p>
                   </div>
                 )}
               </div>
 
               {requestToView.rejectionReason && (
-                <div className="p-3.5 rounded-xl bg-paper border border-border text-sm">
-                  <p className="text-xs font-medium text-text-muted mb-1">Reason / note</p>
+                <div className="p-3.5 rounded-xl bg-risk-red-bg/50 border border-risk-red/20 text-sm">
+                  <p className="text-xs font-semibold text-risk-red mb-1">Reason / Note</p>
                   <p className="text-ink break-words">{requestToView.rejectionReason}</p>
                 </div>
               )}
 
+              {/* Linked Parties */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-border">
-                <div className="rounded-xl bg-paper/60 border border-border/60 p-3.5 min-w-0">
-                  <h5 className="font-semibold text-ink text-xs uppercase tracking-wider text-text-muted mb-2">Tenant</h5>
-                  <p className="font-medium text-ink truncate">{requestToView.tenant?.name || 'Unknown'}</p>
-                  <p className="text-xs text-text-muted truncate mt-0.5">{requestToView.tenant?.email || 'N/A'}</p>
+                <div className="rounded-xl bg-paper/70 border border-border/70 p-4 min-w-0">
+                  <h5 className="font-semibold text-xs uppercase tracking-wider text-text-muted mb-2 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5" />
+                    Tenant
+                  </h5>
+                  {requestToView.tenant?._id ? (
+                    <Link
+                      to={`/admin/users/${requestToView.tenant._id}`}
+                      onClick={() => setRequestToView(null)}
+                      className="font-semibold text-ink hover:text-lease-600 hover:underline block truncate"
+                    >
+                      {requestToView.tenant.name || 'Unknown'}
+                    </Link>
+                  ) : (
+                    <p className="font-semibold text-ink truncate">
+                      {requestToView.tenant?.name || 'Unknown'}
+                    </p>
+                  )}
+                  <p className="text-xs text-text-muted truncate mt-0.5">
+                    {requestToView.tenant?.email || 'N/A'}
+                  </p>
                   {requestToView.tenant?.phone && (
                     <p className="text-xs text-text-muted mt-0.5">{requestToView.tenant.phone}</p>
                   )}
                 </div>
 
-                <div className="rounded-xl bg-paper/60 border border-border/60 p-3.5 min-w-0">
-                  <h5 className="font-semibold text-ink text-xs uppercase tracking-wider text-text-muted mb-2">Landlord</h5>
-                  <p className="font-medium text-ink truncate">{requestToView.landlord?.name || 'Unknown'}</p>
-                  <p className="text-xs text-text-muted truncate mt-0.5">{requestToView.landlord?.email || 'N/A'}</p>
+                <div className="rounded-xl bg-paper/70 border border-border/70 p-4 min-w-0">
+                  <h5 className="font-semibold text-xs uppercase tracking-wider text-text-muted mb-2 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5" />
+                    Landlord
+                  </h5>
+                  {requestToView.landlord?._id ? (
+                    <Link
+                      to={`/admin/users/${requestToView.landlord._id}`}
+                      onClick={() => setRequestToView(null)}
+                      className="font-semibold text-ink hover:text-lease-600 hover:underline block truncate"
+                    >
+                      {requestToView.landlord.name || 'Unknown'}
+                    </Link>
+                  ) : (
+                    <p className="font-semibold text-ink truncate">
+                      {requestToView.landlord?.name || 'Unknown'}
+                    </p>
+                  )}
+                  <p className="text-xs text-text-muted truncate mt-0.5">
+                    {requestToView.landlord?.email || 'N/A'}
+                  </p>
                   {requestToView.landlord?.phone && (
-                    <p className="text-xs text-text-muted mt-0.5">{requestToView.landlord.phone}</p>
+                    <p className="text-xs text-text-muted mt-0.5">
+                      {requestToView.landlord.phone}
+                    </p>
                   )}
                 </div>
               </div>
             </div>
-            <div className="p-4 border-t border-border flex justify-end bg-paper/40">
+
+            <div className="px-6 py-4 border-t border-border flex justify-end bg-paper/40 shrink-0">
               <button
                 type="button"
                 onClick={() => setRequestToView(null)}
