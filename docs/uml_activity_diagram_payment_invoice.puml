@@ -1,0 +1,82 @@
+@startuml UML_Activity_Diagram_Payment_Invoice
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam shadowing true
+skinparam defaultFontName Inter, Arial, sans-serif
+skinparam ActivityFontSize 12
+skinparam ActivityDiamondFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #334155
+skinparam ActivityBorderColor #1E293B
+skinparam ActivityBackgroundColor #F8FAFC
+
+title Activity Diagram - Payment Processing & Automated PDF Invoicing
+
+|Tenant|
+start
+:Navigate to Rental Payment Screen;
+:Inspect breakdown:\n- First Month's Rent\n- Refundable Security Deposit\n- Total Payable Amount (INR);
+
+|Backend API & Controller|
+:Verify Rental status is 'agreement_accepted' or 'payment_pending';
+:Check for existing active payment order;
+
+if (Existing open order found?) then (yes)
+  :Reuse existing transaction;
+else (no)
+  :Generate unique transactionId;
+  :Create Payment record with status 'created';
+endif
+
+|Tenant|
+:Choose payment method:\n[Mock Card | Mock UPI | Mock Netbanking];
+:Enter mock payment credentials and confirm;
+
+|Payment Gateway / Mock Service|
+:Validate credentials and balance;
+if (Transaction approved?) then (no)
+  :Return payment failed error;
+  |Backend API & Controller|
+  :Update Payment record to 'failed';
+  :Log transaction failure;
+  |Tenant|
+  :Display failure notification with retry button;
+  stop
+else (yes)
+  :Return transaction confirmation token;
+endif
+
+|Backend API & Controller|
+:Update Payment status to 'paid';
+:Set paidAt timestamp = current time;
+:Transition Rental status: 'agreement_accepted' -> 'payment_success' -> 'confirmed';
+:Update Property status to 'rented';
+
+partition "Automated Invoicing Engine" {
+  :Invoke InvoiceService.generateInvoice();
+  :Generate unique sequential Invoice Number\n(e.g., INV-YYYYMMDD-XXXX);
+  :Compile PDF document with:\n- Platform Branding & Contact\n- Landlord & Tenant Contact Info\n- Property Address & Rental Booking Details\n- Rent & Deposit Breakdown\n- Payment Method & Transaction ID\n- Issue Date & Digital Signature;
+  :Save PDF file to server storage\n(/uploads/invoices/);
+  :Store invoiceNumber & invoicePath in Payment record;
+}
+
+fork
+  |Backend API & Controller|
+  :Send confirmation email with invoice PDF attachment to Tenant;
+fork again
+  |Backend API & Controller|
+  :Send payment received receipt email to Landlord;
+fork again
+  |Backend API & Controller|
+  :Create in-app notifications for both Tenant and Landlord;
+end fork
+
+|Tenant|
+:Receive payment success alert;
+:View on-screen invoice summary;
+:Click "Download Invoice" to save PDF locally;
+
+stop
+@enduml
+

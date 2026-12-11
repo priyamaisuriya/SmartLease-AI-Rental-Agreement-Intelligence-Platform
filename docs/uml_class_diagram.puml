@@ -1,0 +1,606 @@
+@startuml UML_Class_Diagram_SmartLease
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam classAttributeIconSize 0
+skinparam shadowing true
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #1E293B
+    HeaderBackgroundColor #E2E8F0
+    FontName Inter, Arial, sans-serif
+    FontSize 11
+    AttributeFontSize 10
+    MethodFontSize 10
+}
+
+skinparam package {
+    BackgroundColor #F1F5F9
+    BorderColor #94A3B8
+    FontName Inter, Arial, sans-serif
+    FontSize 12
+    FontStyle bold
+}
+
+skinparam legend {
+    BackgroundColor #F8FAFC
+    BorderColor #CBD5E1
+    FontSize 10
+}
+
+title UML Class Diagram - SmartLease: AI Rental Agreement Intelligence Platform\n(Based on Implemented Backend Source Code)
+
+' ==============================================================================
+' 1. USER AND AUTHORIZATION SUBSYSTEM
+' ==============================================================================
+package "1. User & Authorization" {
+
+    enum UserRole {
+        tenant
+        landlord
+        admin
+    }
+
+    class User <<Mongoose Model>> {
+        + _id: ObjectId
+        + name: String [2..50]
+        + email: String {unique}
+        + password: String [min 6]
+        + role: UserRole = tenant
+        + phone: String [10 digits]
+        + profileImage: String
+        + isActive: Boolean = true
+        + emailVerified: Boolean = false
+        + lastLogin: Date
+        + resetPasswordToken: String
+        + resetPasswordExpires: Date
+        + createdAt: Date
+        + updatedAt: Date
+    }
+
+    class RolePermission <<Mongoose Model>> {
+        + _id: ObjectId
+        + role: UserRole {unique}
+        + permissions: String[]
+        + createdAt: Date
+        + updatedAt: Date
+    }
+
+    class EmailVerification <<Mongoose Model>> {
+        + _id: ObjectId
+        + email: String {unique}
+        + otpHash: String
+        + expiresAt: Date {ttlIndex}
+        + attempts: Number = 0
+        + verified: Boolean = false
+        + verifiedAt: Date
+        + createdAt: Date
+        + updatedAt: Date
+    }
+}
+
+' ==============================================================================
+' 2. PROPERTY MANAGEMENT SUBSYSTEM
+' ==============================================================================
+package "2. Property Management" {
+
+    enum PropertyType {
+        apartment
+        house
+        villa
+        studio
+        office
+        shop
+        land
+        other
+    }
+
+    enum FurnishingType {
+        furnished
+        semi_furnished
+        unfurnished
+    }
+
+    enum PropertyStatus {
+        available
+        rented
+        inactive
+    }
+
+    class Property <<Mongoose Model>> {
+        + _id: ObjectId
+        + landlord: ObjectId -> User
+        + title: String [5..100]
+        + description: String [0..2000]
+        + propertyType: PropertyType
+        + customPropertyType: String
+        + address: String [5..200]
+        + landmark: String [0..100]
+        + city: String [max 50]
+        + state: String [max 50]
+        + pincode: String [6 digits]
+        + bedrooms: Number [0..20] = 0
+        + bathrooms: Number [0..20] = 0
+        + area: Number [0..1000000 sq.ft] = 0
+        + furnishing: FurnishingType = unfurnished
+        + amenities: String[] [max 50]
+        + monthlyRent: Number [1..10000000]
+        + securityDeposit: Number [0..50000000] = 0
+        + availableFrom: Date
+        + minDuration: Number [min 1 mo] = 1
+        + maxDuration: Number [min 1 mo] = 120
+        + status: PropertyStatus = available
+        + images: String[] [max 10]
+        + draftAgreement: ObjectId -> Agreement [optional]
+        + conditions: String [max 5000]
+        + createdAt: Date
+        + updatedAt: Date
+    }
+}
+
+' ==============================================================================
+' 3. RENTAL & BOOKING WORKFLOW SUBSYSTEM
+' ==============================================================================
+package "3. Rental & Booking Workflow" {
+
+    enum RentalStatus {
+        pending
+        accepted
+        rejected
+        agreement_pending
+        agreement_accepted
+        payment_pending
+        payment_success
+        confirmed
+        active
+        completed
+        cancelled
+        expired
+        conflict
+    }
+
+    class Rental <<Mongoose Model>> {
+        + _id: ObjectId
+        + property: ObjectId -> Property
+        + landlord: ObjectId -> User
+        + tenant: ObjectId -> User
+        + bookingDate: Date = now()
+        + startDate: Date
+        + endDate: Date
+        + monthlyRent: Number [1..10000000]
+        + securityDeposit: Number [0..50000000] = 0
+        + acknowledgedConditions: Boolean = false
+        + rejectionReason: String [max 500]
+        + acceptedAgreement: ObjectId -> Agreement [optional]
+        + acceptedAgreementVersion: Number [optional]
+        + agreementAcceptedAt: Date [optional]
+        + paymentVerifiedAt: Date [optional]
+        + confirmedAt: Date [optional]
+        + status: RentalStatus = pending
+        + _originalStatus: RentalStatus
+        + createdAt: Date
+        + updatedAt: Date
+        -- Methods --
+        + transitionTo(newStatus: RentalStatus): void
+        + {static} CONFIRMED_STATUSES: String[]
+        + {static} IN_PROGRESS_STATUSES: String[]
+        + {static} VALID_TRANSITIONS: Map<String, String[]>
+    }
+}
+
+' ==============================================================================
+' 4. AGREEMENT MANAGEMENT & AI ANALYSIS SUBSYSTEM
+' ==============================================================================
+package "4. Agreement Management & AI Analysis" {
+
+    enum AgreementStatus {
+        draft
+        active
+        expired
+        terminated
+    }
+
+    enum AgreementFileType {
+        pdf
+        doc
+        docx
+    }
+
+    enum AnalysisType {
+        summary
+        risk
+        clause_explanation
+        question
+    }
+
+    class Agreement <<Mongoose Model>> {
+        + _id: ObjectId
+        + property: ObjectId -> Property
+        + rental: ObjectId -> Rental [optional]
+        + landlord: ObjectId -> User
+        + tenant: ObjectId -> User [optional]
+        + title: String [3..100]
+        + originalFileName: String
+        + fileUrl: String
+        + fileType: AgreementFileType
+        + status: AgreementStatus = active
+        + uploadedAt: Date = now()
+        + extractedText: String
+        + version: Number = 1
+        + acceptedAt: Date
+        + acceptedBy: ObjectId -> User
+        + createdAt: Date
+        + updatedAt: Date
+    }
+
+    class AgreementAnalysis <<Mongoose Model>> {
+        + _id: ObjectId
+        + agreement: ObjectId -> Agreement
+        + user: ObjectId -> User
+        + type: AnalysisType
+        + input: String
+        + result: String
+        + createdAt: Date = now()
+        + updatedAt: Date
+    }
+
+    class AIService <<Service Layer>> {
+        - apiKey: String
+        - primaryModel: String = gemini-3.7-flash
+        - fallbackModel: String = gemini-2.5-flash
+        -- Methods --
+        + generateAgreementSummary(agreementText: String): Promise<String>
+        + explainClause(agreementText: String, clause: String): Promise<String>
+        + detectAgreementRisks(agreementText: String): Promise<String>
+        + answerAgreementQuestion(agreementText: String, question: String, chatHistory: Object[]): Promise<String>
+        + analyzePropertyConditions(conditionsText: String): Promise<String>
+        - generateAIResponse(prompt: String): Promise<String>
+    }
+
+    class AgentService <<LangChain Orchestrator>> {
+        - llm: ChatGoogleGenerativeAI
+        - agreementAgent: RunnableSequence
+        - conditionsAgent: RunnableSequence
+        -- Methods --
+        + analyzeAgreement(documentText: String): Promise<Object>
+        + analyzeConditions(conditionsText: String): Promise<Object>
+        - cleanJsonResponse(text: String): Object
+    }
+
+    class DocumentService <<Service Layer>> {
+        -- Methods --
+        + extractDocumentText(filePath: String, fileType: String): Promise<String>
+        - extractTextFromPDF(filePath: String): Promise<String>
+        - extractTextFromDOCX(filePath: String): Promise<String>
+    }
+}
+
+' ==============================================================================
+' 5. AI USAGE TRACKING SUBSYSTEM
+' ==============================================================================
+package "5. AI Usage Tracking" {
+
+    enum AIOperation {
+        summary
+        clause_explanation
+        risk_detection
+        question
+        conditions_analysis
+        document_chat
+    }
+
+    enum AIStatus {
+        success
+        failed
+    }
+
+    class AIUsage <<Mongoose Model>> {
+        + _id: ObjectId
+        + user: ObjectId -> User
+        + agreement: ObjectId -> Agreement [optional]
+        + operation: AIOperation
+        + model: String
+        + status: AIStatus
+        + errorMessage: String
+        + createdAt: Date = now()
+        + updatedAt: Date
+    }
+}
+
+' ==============================================================================
+' 6. PAYMENTS & INVOICES SUBSYSTEM
+' ==============================================================================
+package "6. Payments & Invoices" {
+
+    enum PaymentStatus {
+        created
+        pending
+        paid
+        failed
+    }
+
+    enum PaymentType {
+        initial_rent_and_deposit
+    }
+
+    enum PaymentMethod {
+        mock_card
+        mock_upi
+        mock_netbanking
+    }
+
+    class Payment <<Mongoose Model>> {
+        + _id: ObjectId
+        + rental: ObjectId -> Rental
+        + property: ObjectId -> Property
+        + tenant: ObjectId -> User
+        + landlord: ObjectId -> User
+        + amount: Number [1..10000000]
+        + currency: String = "INR"
+        + paymentType: PaymentType = initial_rent_and_deposit
+        + transactionId: String {unique}
+        + paymentStatus: PaymentStatus = created
+        + paymentMethod: PaymentMethod = mock_card
+        + paidAt: Date
+        + invoiceNumber: String {unique, sparse}
+        + invoicePath: String
+        + invoiceGeneratedAt: Date
+        + invoiceEmailSentAt: Date
+        + _originalPaymentStatus: PaymentStatus
+        + createdAt: Date
+        + updatedAt: Date
+    }
+
+    class InvoiceService <<Service Layer>> {
+        -- Methods --
+        + generateInvoice(data: Object): Promise<{invoiceNumber, fileName, filePath}>
+    }
+}
+
+' ==============================================================================
+' 7. NOTIFICATIONS & RENT REMINDERS SUBSYSTEM
+' ==============================================================================
+package "7. Notifications & Rent Reminders" {
+
+    enum ReminderStatus {
+        upcoming
+        due
+        overdue
+        paid
+        cancelled
+    }
+
+    enum NotificationType {
+        rental_request
+        rental_update
+        agreement_update
+        payment_update
+        system
+        reminder
+        chat_message
+    }
+
+    class RentReminder <<Mongoose Model>> {
+        + _id: ObjectId
+        + rental: ObjectId -> Rental
+        + property: ObjectId -> Property
+        + landlord: ObjectId -> User
+        + tenant: ObjectId -> User
+        + amount: Number [min 0]
+        + dueDate: Date
+        + status: ReminderStatus = upcoming
+        + paidAt: Date
+        + reminderSent: Boolean = false
+        + notes: String
+        + createdAt: Date
+        + updatedAt: Date
+    }
+
+    class Notification <<Mongoose Model>> {
+        + _id: ObjectId
+        + user: ObjectId -> User
+        + title: String
+        + message: String
+        + type: NotificationType = system
+        + isRead: Boolean = false
+        + link: String
+        + relatedEntityModel: String
+        + relatedEntityId: ObjectId
+        + createdAt: Date
+        + updatedAt: Date
+    }
+
+    class RentReminderService <<Service Layer>> {
+        -- Methods --
+        + runRentReminderAutomation(): Promise<Object>
+        + updateReminderStatuses(): Promise<void>
+        + generateMonthlyReminders(): Promise<Number>
+        - getNextDueDate(rental: Rental, latestDueDate: Date): Date
+        - isRentalActiveForDate(rental: Rental, dueDate: Date): Boolean
+    }
+
+    class RentReminderScheduler <<Background Cron>> {
+        + startRentReminderScheduler(): void
+    }
+
+    class NotificationService <<Service Layer>> {
+        -- Methods --
+        + createNotification(data: Object): Promise<Notification>
+        + notifyAdmins(data: Object): Promise<void>
+    }
+}
+
+' ==============================================================================
+' 8. FEEDBACK, CHAT & AUDIT LOGGING SUBSYSTEM
+' ==============================================================================
+package "8. Feedback, Chat & Activity Logging" {
+
+    enum FeedbackStatus {
+        new
+        reviewed
+        archived
+    }
+
+    class Feedback <<Mongoose Model>> {
+        + _id: ObjectId
+        + user: ObjectId -> User [optional]
+        + userName: String
+        + rating: Number [1..5]
+        + category: String
+        + feedback: String
+        + status: FeedbackStatus = new
+        + createdAt: Date
+        + updatedAt: Date
+    }
+
+    class Conversation <<Mongoose Model>> {
+        + _id: ObjectId
+        + participants: ObjectId[] -> User [1..*]
+        + property: ObjectId -> Property [optional]
+        + rental: ObjectId -> Rental [optional]
+        + lastMessage: String
+        + lastMessageSender: ObjectId -> User
+        + lastMessageAt: Date
+        + unreadCounts: Map<String, Number>
+        + createdAt: Date
+        + updatedAt: Date
+    }
+
+    class ChatMessage <<Mongoose Model>> {
+        + _id: ObjectId
+        + conversation: ObjectId -> Conversation
+        + sender: ObjectId -> User
+        + recipient: ObjectId -> User
+        + text: String [max 3000]
+        + read: Boolean = false
+        + readAt: Date
+        + createdAt: Date
+        + updatedAt: Date
+    }
+
+    class ActivityLog <<Mongoose Model>> {
+        + _id: ObjectId
+        + user: ObjectId -> User [optional]
+        + action: String
+        + module: String
+        + description: String
+        + targetType: String
+        + targetId: ObjectId
+        + metadata: Mixed
+        + ipAddress: String
+        + userAgent: String
+        + status: String [success, failed] = success
+        + createdAt: Date
+        + updatedAt: Date
+    }
+
+    class PlatformSettings <<Mongoose Model>> {
+        + _id: ObjectId
+        + key: String = "global" {unique}
+        + siteName: String = "SmartLease AI"
+        + contactEmail: String
+        + sessionTimeoutMinutes: Number [15..1440] = 300
+        + createdAt: Date
+        + updatedAt: Date
+    }
+
+    class ActivityLogService <<Service Layer>> {
+        -- Methods --
+        + createActivityLog(payload: Object): Promise<void>
+    }
+}
+
+' ==============================================================================
+' RELATIONSHIPS AND MULTIPLICITIES
+' ==============================================================================
+
+' User & Role
+User "1" ..> "1" UserRole : has role
+RolePermission "1" ..> "1" UserRole : configures permissions for
+
+' Property relationships
+User "1" --> "0..*" Property : "landlord creates/owns"
+Property "0..1" --> "0..1" Agreement : "draftAgreement reference"
+
+' Rental relationships
+Rental "0..*" --> "1" Property : "books property"
+Rental "0..*" --> "1" User : "landlord"
+Rental "0..*" --> "1" User : "tenant"
+Rental "0..*" --> "0..1" Agreement : "acceptedAgreement"
+Rental "1" ..> "1" RentalStatus : "tracks lifecycle via"
+
+' Agreement relationships
+Agreement "0..*" --> "1" Property : "governs"
+Agreement "0..*" --> "0..1" Rental : "tied to rental"
+Agreement "0..*" --> "1" User : "uploaded by landlord"
+Agreement "0..*" --> "0..1" User : "tenant / acceptedBy"
+Agreement "1" ..> "1" AgreementStatus : "status"
+
+' AI Analysis relationships
+AgreementAnalysis "0..*" --> "1" Agreement : "analyzes"
+AgreementAnalysis "0..*" --> "1" User : "requested by"
+AgreementAnalysis "1" ..> "1" AnalysisType : "categorized by"
+
+' AI Usage relationships
+AIUsage "0..*" --> "1" User : "tracked user"
+AIUsage "0..*" --> "0..1" Agreement : "analyzed agreement"
+AIUsage "1" ..> "1" AIOperation : "operation type"
+
+' Payment & Invoice relationships
+Payment "0..1" --> "1" Rental : "pays for (1 paid per rental)"
+Payment "0..*" --> "1" Property : "associated property"
+Payment "0..*" --> "1" User : "paid by tenant"
+Payment "0..*" --> "1" User : "received by landlord"
+Payment "1" ..> "1" PaymentStatus : "state machine"
+Payment ..> InvoiceService : "invokes on success"
+
+' RentReminder relationships
+RentReminder "0..*" --> "1" Rental : "scheduled for"
+RentReminder "0..*" --> "1" Property : "for property"
+RentReminder "0..*" --> "1" User : "tenant debtor"
+RentReminder "0..*" --> "1" User : "landlord creditor"
+RentReminder "1" ..> "1" ReminderStatus : "status"
+
+' Notifications
+Notification "0..*" --> "1" User : "sent to recipient"
+Notification "0..*" ..> Rental : "polymorphic ref (relatedEntityId)"
+Notification "0..*" ..> Agreement : "polymorphic ref"
+Notification "0..*" ..> Payment : "polymorphic ref"
+
+' Feedback, Chat, Logs
+Feedback "0..*" --> "0..1" User : "authored by (or anonymous)"
+Conversation "0..*" --> "1..*" User : "has participants"
+Conversation "0..*" --> "0..1" Property : "regarding property"
+Conversation "0..*" --> "0..1" Rental : "regarding rental"
+ChatMessage "0..*" --> "1" Conversation : "belongs to conversation"
+ChatMessage "0..*" --> "1" User : "sender"
+ChatMessage "0..*" --> "1" User : "recipient"
+ActivityLog "0..*" --> "0..1" User : "actor (nullable for system)"
+
+' Service & Controller dependencies
+Agreement ..> DocumentService : "extracts text via"
+AgreementAnalysis ..> AIService : "generates analysis via"
+AIService <.. AgentService : "orchestrates structured prompts"
+RentReminderScheduler ..> RentReminderService : "executes daily automation"
+RentReminderService ..> RentReminder : "creates & updates"
+RentReminderService ..> Rental : "reads active rentals"
+NotificationService ..> Notification : "persists notification"
+ActivityLogService ..> ActivityLog : "records audit entries"
+
+' ==============================================================================
+' LEGEND
+' ==============================================================================
+legend right
+    |= Line / Arrow |= Meaning |
+    | <size:11>--></size> | MongoDB ObjectId Direct Reference (Association) |
+    | <size:11>..></size> | Dependency / Enum Usage / Service Invocation / Polymorphic Reference |
+    | <size:11>1 .. 0..*</size> | Multiplicities (Mandatory One to Zero-or-Many) |
+    | <size:11>0..1 .. 1</size> | Optional One to Mandatory One |
+    | <size:11>{unique}</size> | Unique Index Constraint in MongoDB Schema |
+    | <size:11>{ttlIndex}</size> | Time-To-Live Expiring Document Index in MongoDB |
+endlegend
+
+@enduml

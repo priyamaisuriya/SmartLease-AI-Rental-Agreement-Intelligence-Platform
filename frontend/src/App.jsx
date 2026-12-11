@@ -29,6 +29,8 @@ import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import Properties from './pages/Properties';
 import PropertyDetails from './pages/PropertyDetails';
+import SavedProperties from './pages/SavedProperties';
+import CompareProperties from './pages/CompareProperties';
 import Rentals from './pages/Rentals';
 import Agreements from './pages/Agreements';
 import Analysis from './pages/Analysis';
@@ -144,6 +146,10 @@ function App() {
               path="/properties/:id"
               element={<PropertyDetails />}
             />
+
+            <Route path="/saved" element={<SavedProperties />} />
+
+            <Route path="/compare" element={<CompareProperties />} />
 
             <Route path="/rentals" element={<Rentals />} />
 

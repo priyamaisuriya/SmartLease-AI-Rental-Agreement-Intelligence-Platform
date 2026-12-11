@@ -10,6 +10,9 @@ const {
     createProperty,
     getMyProperties,
     getAvailableProperties,
+    getSavedProperties,
+    toggleSavedProperty,
+    compareProperties,
     getPropertyById,
     updateProperty,
     deleteProperty,
@@ -51,6 +54,32 @@ router.get(
     auth,
     requirePermission('property-search'),
     getAvailableProperties
+);
+
+
+// ============================================================
+// TENANT — SAVED WISHLIST & COMPARE
+// ============================================================
+
+router.get(
+    '/saved',
+    auth,
+    requirePermission('property-view'),
+    getSavedProperties
+);
+
+router.post(
+    '/saved/:propertyId',
+    auth,
+    requirePermission('property-view'),
+    toggleSavedProperty
+);
+
+router.get(
+    '/compare',
+    auth,
+    requirePermission('property-view'),
+    compareProperties
 );
 
 

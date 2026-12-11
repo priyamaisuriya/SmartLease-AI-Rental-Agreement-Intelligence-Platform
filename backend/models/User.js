@@ -71,6 +71,12 @@ const UserSchema = new mongoose.Schema({
       default: false,
     },
   },
+  savedProperties: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Property',
+    },
+  ],
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', UserSchema);

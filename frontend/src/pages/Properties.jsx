@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { ArrowLeftRight, Check, Heart, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
+import CompareFloatingBar from '../components/common/CompareFloatingBar';
+import {
+  clearCompareIds,
+  getCompareIds,
+  removeCompareId,
+  subscribeCompareIds,
+  toggleCompareId,
+} from '../utils/propertyCompare';
 
 const Properties = () => {
   const [properties, setProperties] = useState([]);
@@ -20,6 +28,10 @@ const Properties = () => {
   const [selectedFurnishing, setSelectedFurnishing] = useState('');
 
   const [sortBy, setSortBy] = useState('newest');
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [savedIds, setSavedIds] = useState([]);
+  const [compareIds, setCompareIds] = useState(() => getCompareIds());
+  const [notice, setNotice] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -128,6 +140,52 @@ const Properties = () => {
     selectedFurnishing,
   ]);
 
+  useEffect(() => {
+    const loadSaved = async () => {
+      try {
+        const res = await api.get('/properties/saved');
+        setSavedIds(res.data?.savedIds || []);
+      } catch {
+        // Wishlist fetch is non-blocking
+      }
+    };
+    loadSaved();
+    return subscribeCompareIds(setCompareIds);
+  }, []);
+
+  const handleToggleSave = async (e, propertyId) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const wasSaved = savedIds.includes(propertyId);
+    setSavedIds((prev) =>
+      wasSaved ? prev.filter((id) => id !== propertyId) : [...prev, propertyId]
+    );
+
+    try {
+      const res = await api.post(`/properties/saved/${propertyId}`);
+      if (Array.isArray(res.data?.savedIds)) {
+        setSavedIds(res.data.savedIds);
+      }
+    } catch {
+      setSavedIds((prev) =>
+        wasSaved ? [...prev, propertyId] : prev.filter((id) => id !== propertyId)
+      );
+      setNotice('Could not update saved wishlist. Please try again.');
+    }
+  };
+
+  const handleToggleCompare = (e, propertyId) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const res = toggleCompareId(propertyId);
+    if (!res.ok && res.reason === 'max') {
+      setNotice('You can compare up to 3 properties at a time. Remove one first.');
+      return;
+    }
+    setNotice('');
+  };
+
   const clearFilters = () => {
     setSearchTerm('');
     setCity('');
@@ -139,6 +197,7 @@ const Properties = () => {
     setSelectedBhk('');
     setSelectedType('');
     setSelectedFurnishing('');
+    setSavedOnly(false);
   };
 
   const getBhkValue = (property) => {
@@ -154,6 +213,10 @@ const Properties = () => {
 
   const filteredProperties = properties
     .filter((property) => {
+      if (savedOnly && !savedIds.includes(property._id)) {
+        return false;
+      }
+
       const search = searchTerm
         .trim()
         .toLowerCase();
@@ -588,7 +651,7 @@ const Properties = () => {
         {/* Property Grid */}
         <div className="flex-1 min-w-0">
 
-          <div className="flex items-center justify-between mb-[16px]">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-[16px]">
 
             <p className="text-[13.5px] text-text-muted m-0">
 
@@ -603,27 +666,62 @@ const Properties = () => {
 
             </p>
 
-            <select
-              value={sortBy}
-              onChange={(e) =>
-                setSortBy(e.target.value)
-              }
-              className="p-[8px] px-[12px] border border-border rounded-[5px] text-[13px] bg-white text-ink outline-none"
-            >
-              <option value="newest">
-                Sort: Newest first
-              </option>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSavedOnly((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] border text-[12.5px] font-medium transition-colors cursor-pointer ${
+                  savedOnly
+                    ? 'bg-risk-red-bg border-risk-red/30 text-risk-red'
+                    : 'bg-white border-border text-ink hover:bg-paper'
+                }`}
+              >
+                <Heart className={`w-3.5 h-3.5 ${savedOnly ? 'fill-current' : ''}`} />
+                <span>Saved Only ({savedIds.length})</span>
+              </button>
 
-              <option value="rent-low">
-                Sort: Rent — low to high
-              </option>
+              <Link
+                to="/saved"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] border border-border bg-white text-[12.5px] font-medium text-ink hover:border-lease-500 transition-colors"
+              >
+                Wishlist
+              </Link>
 
-              <option value="rent-high">
-                Sort: Rent — high to low
-              </option>
-            </select>
+              <select
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(e.target.value)
+                }
+                className="p-[8px] px-[12px] pr-9 border border-border rounded-[5px] text-[13px] bg-white text-ink outline-none"
+              >
+                <option value="newest">
+                  Sort: Newest first
+                </option>
+
+                <option value="rent-low">
+                  Sort: Rent — low to high
+                </option>
+
+                <option value="rent-high">
+                  Sort: Rent — high to low
+                </option>
+              </select>
+            </div>
 
           </div>
+
+          {notice && (
+            <div className="mb-4 px-3.5 py-2.5 rounded-[6px] bg-risk-amber-bg border border-risk-amber/30 text-xs font-medium text-ink flex items-center justify-between gap-2">
+              <span>{notice}</span>
+              <button
+                type="button"
+                onClick={() => setNotice('')}
+                className="text-text-muted hover:text-ink cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
           {/* Loading */}
           {loading && (
@@ -743,9 +841,25 @@ const Properties = () => {
                               : 'Unavailable'}
                           </span>
 
+                          {/* Bookmark Button */}
+                          <button
+                            type="button"
+                            onClick={(e) => handleToggleSave(e, property._id)}
+                            title={savedIds.includes(property._id) ? 'Remove from wishlist' : 'Save to wishlist'}
+                            className={`absolute top-[10px] right-[10px] w-8 h-8 rounded-full flex items-center justify-center z-10 shadow-sm border transition-colors cursor-pointer ${
+                              savedIds.includes(property._id)
+                                ? 'bg-white text-risk-red border-risk-red/30'
+                                : 'bg-white/90 text-ink hover:text-risk-red border-border'
+                            }`}
+                          >
+                            <Heart
+                              className={`w-4 h-4 ${savedIds.includes(property._id) ? 'fill-current' : ''}`}
+                            />
+                          </button>
+
                           {/* Photo Count */}
                           {property.images && property.images.length > 1 && (
-                            <span className="absolute top-[10px] right-[10px] bg-ink-dark/80 text-white font-sans text-[10.5px] font-semibold px-[8px] py-[3px] rounded-[20px] z-10">
+                            <span className="absolute bottom-[10px] left-[10px] bg-ink-dark/80 text-white font-sans text-[10.5px] font-semibold px-[8px] py-[3px] rounded-[20px] z-10">
                               {property.images.length} Photos
                             </span>
                           )}
@@ -860,6 +974,34 @@ const Properties = () => {
 
                           </div>
 
+                          <div className="pt-[10px] mt-[10px] border-t border-border/60 flex items-center justify-between gap-2">
+                            <span className="text-[11.5px] text-text-muted truncate">
+                              Deposit: ₹{Number(property.securityDeposit || 0).toLocaleString('en-IN')}
+                            </span>
+
+                            <button
+                              type="button"
+                              onClick={(e) => handleToggleCompare(e, property._id)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[5px] border text-[11.5px] font-medium transition-colors cursor-pointer shrink-0 ${
+                                compareIds.includes(property._id)
+                                  ? 'bg-lease-50 border-lease-500 text-lease-700'
+                                  : 'bg-paper border-border text-ink hover:bg-paper-card'
+                              }`}
+                            >
+                              {compareIds.includes(property._id) ? (
+                                <>
+                                  <Check className="w-3 h-3" />
+                                  <span>Comparing</span>
+                                </>
+                              ) : (
+                                <>
+                                  <ArrowLeftRight className="w-3 h-3" />
+                                  <span>Compare</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+
                         </div>
 
                       </Link>
@@ -874,6 +1016,13 @@ const Properties = () => {
         </div>
 
       </div>
+
+      <CompareFloatingBar
+        selectedProperties={properties}
+        compareIds={compareIds}
+        onRemove={removeCompareId}
+        onClear={clearCompareIds}
+      />
 
     </div>
   );

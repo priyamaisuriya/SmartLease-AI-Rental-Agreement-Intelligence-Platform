@@ -1,0 +1,87 @@
+@startuml UML_Activity_Diagram_Auth_OTP
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam shadowing true
+skinparam defaultFontName Inter, Arial, sans-serif
+skinparam ActivityFontSize 12
+skinparam ActivityDiamondFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #334155
+skinparam ActivityBorderColor #1E293B
+skinparam ActivityBackgroundColor #F8FAFC
+
+title Activity Diagram - User Registration & OTP Email Verification
+
+|User (Tenant / Landlord)|
+start
+:Fill Registration Form\n(Name, Email, Password, Role, Phone);
+:Submit Registration;
+
+|Auth Controller & Service|
+:Validate input formats & email regex;
+:Check if email already registered in User collection;
+
+if (User email already exists?) then (yes)
+  :Return HTTP 400 'Email already registered';
+  |User (Tenant / Landlord)|
+  :Display error message;
+  stop
+else (no)
+  |Auth Controller & Service|
+  :Generate 6-digit numeric OTP;
+  :Hash OTP using crypto SHA-256;
+  :Calculate OTP expiration (10 minutes);
+  :Upsert EmailVerification record\n(email, otpHash, expiresAt, attempts=0);
+  :Send verification email with OTP via nodemailer;
+endif
+
+|User (Tenant / Landlord)|
+:Receive OTP on registered email;
+:Enter 6-digit OTP into verification screen;
+:Submit OTP verification request;
+
+|Auth Controller & Service|
+:Query EmailVerification record by email;
+
+if (OTP record found?) then (no - expired/absent)
+  :Return HTTP 400 'OTP has expired. Request a new one';
+  |User (Tenant / Landlord)|
+  :Prompt user to click "Resend OTP";
+  stop
+else (yes)
+  |Auth Controller & Service|
+  if (attempts >= maximum allowed [5]?) then (yes)
+    :Delete OTP record;
+    :Return HTTP 429 'Too many invalid attempts';
+    |User (Tenant / Landlord)|
+    :Lock screen & prompt new OTP request;
+    stop
+  else (no)
+    :Hash entered OTP and compare with stored otpHash;
+    if (OTP hash matches?) then (no)
+      :Increment attempts count in EmailVerification;
+      :Return HTTP 400 'Invalid OTP. Please try again';
+      |User (Tenant / Landlord)|
+      :Show invalid OTP error;
+      stop
+    else (yes)
+      |Auth Controller & Service|
+      :Mark EmailVerification as verified;
+      :Hash user password using bcrypt (salt rounds = 10);
+      :Create new User document\n(role, emailVerified=true, isActive=true);
+      :Retrieve sessionTimeoutMinutes from PlatformSettings;
+      :Sign JWT Token with user payload & role;
+      :Record user registration in ActivityLog;
+      :Return JWT token & user profile in JSON response;
+    endif
+  endif
+endif
+
+|User (Tenant / Landlord)|
+:Store JWT in localStorage / AuthContext;
+:Redirect to Role-Specific Dashboard\n(Tenant Dashboard or Landlord Dashboard);
+
+stop
+@enduml
+

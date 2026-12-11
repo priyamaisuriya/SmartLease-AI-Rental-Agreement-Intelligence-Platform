@@ -1,0 +1,78 @@
+@startuml UML_Use_Case_Tenant_Panel
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam shadowing true
+skinparam packageStyle rectangle
+
+skinparam actor {
+    BackgroundColor #DDF4FF
+    BorderColor #0284C7
+    FontName Inter, Arial, sans-serif
+    FontSize 12
+    FontStyle bold
+}
+
+skinparam usecase {
+    BackgroundColor #F8FAFC
+    BorderColor #2563EB
+    FontName Inter, Arial, sans-serif
+    FontSize 11
+    ArrowColor #334155
+}
+
+title SmartLease - Tenant Panel Use Case Diagram
+
+left to right direction
+
+actor "Tenant" as Tenant
+
+rectangle "SmartLease - Tenant Panel" {
+    usecase "Register" as UC1
+    usecase "Email OTP Verification" as UC2
+    usecase "Login" as UC3
+    usecase "Manage Profile" as UC4
+    usecase "Search Properties" as UC5
+    usecase "Filter Properties" as UC6
+    usecase "View Property Details" as UC7
+    usecase "Submit Rental Request" as UC8
+    usecase "View Booking Status" as UC9
+    usecase "View Rental Agreement" as UC10
+    usecase "AI Agreement Analysis" as UC11
+    usecase "View Agreement Summary" as UC12
+    usecase "View Risky Clauses" as UC13
+    usecase "Ask AI Questions" as UC14
+    usecase "Accept Agreement" as UC15
+    usecase "Make Payment" as UC16
+    usecase "View Invoice" as UC17
+    usecase "View Rent Reminders" as UC18
+    usecase "Pay Monthly Rent" as UC19
+    usecase "View Payment History" as UC20
+    usecase "Chat with Landlord" as UC21
+    usecase "View Notifications" as UC22
+}
+
+Tenant --> UC1
+Tenant --> UC2
+Tenant --> UC3
+Tenant --> UC4
+Tenant --> UC5
+Tenant --> UC6
+Tenant --> UC7
+Tenant --> UC8
+Tenant --> UC9
+Tenant --> UC10
+Tenant --> UC11
+Tenant --> UC12
+Tenant --> UC13
+Tenant --> UC14
+Tenant --> UC15
+Tenant --> UC16
+Tenant --> UC17
+Tenant --> UC18
+Tenant --> UC19
+Tenant --> UC20
+Tenant --> UC21
+Tenant --> UC22
+
+@enduml

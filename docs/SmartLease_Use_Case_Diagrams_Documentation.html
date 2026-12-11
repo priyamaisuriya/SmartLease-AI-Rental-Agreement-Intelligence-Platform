@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartLease AI - Use Case Diagrams Documentation</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'default',
+      flowchart: { curve: 'basis', htmlLabels: true }
+    });
+  </script>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text: #334155;
+      --heading: #0f172a;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      background-color: var(--bg);
+      margin: 0;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 1050px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      padding: 48px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+      border: 1px solid var(--border);
+    }
+    h1 {
+      color: var(--primary);
+      border-bottom: 3px solid var(--primary);
+      padding-bottom: 12px;
+      font-size: 28px;
+      margin-top: 0;
+    }
+    h2 {
+      color: var(--heading);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-top: 36px;
+      font-size: 22px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 9999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-right: 8px;
+    }
+    .diagram-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      margin: 24px 0;
+      overflow-x: auto;
+      box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05);
+    }
+    .puml-ref {
+      font-family: monospace;
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      text-align: left;
+    }
+    th {
+      background-color: #f1f5f9;
+      color: var(--heading);
+      font-weight: 600;
+    }
+    tr:nth-child(even) { background-color: #f8fafc; }
+    .note-box {
+      background: #f0fdf4;
+      border-left: 4px solid #16a34a;
+      padding: 14px 18px;
+      margin: 18px 0;
+      border-radius: 0 8px 8px 0;
+      font-size: 14px;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+      .diagram-card { page-break-inside: avoid; }
+      h2 { page-break-before: always; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>SmartLease: AI Rental Agreement Intelligence Platform</h1>
+  <p><span class="badge">UML Use Case Diagrams</span> <span class="badge">Major Project (Sem-1)</span> <span class="badge">System Modeling</span></p>
+  <p>This document presents the complete Use Case Diagrams for the <strong>Tenant Panel</strong>, <strong>Landlord Panel</strong>, <strong>Admin Panel</strong>, and the <strong>Unified System Architecture</strong>.</p>
+
+  <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;">
+
+  <h2>1. SmartLease - Tenant Panel Use Case Diagram</h2>
+  <p><strong>PlantUML File:</strong> <span class="puml-ref">docs/uml_use_case_tenant_panel.puml</span></p>
+  <p>Illustrates all 22 functional capabilities accessible to a registered Tenant.</p>
+  <div class="diagram-card">
+    <div class="mermaid">
+flowchart LR
+    Tenant([👤 Tenant])
+
+    subgraph SYSTEM ["SmartLease - Tenant Panel"]
+        direction TB
+        UC1(["Register"])
+        UC2(["Email OTP Verification"])
+        UC3(["Login"])
+        UC4(["Manage Profile"])
+        UC5(["Search Properties"])
+        UC6(["Filter Properties"])
+        UC7(["View Property Details"])
+        UC8(["Submit Rental Request"])
+        UC9(["View Booking Status"])
+        UC10(["View Rental Agreement"])
+        UC11(["AI Agreement Analysis"])
+        UC12(["View Agreement Summary"])
+        UC13(["View Risky Clauses"])
+        UC14(["Ask AI Questions"])
+        UC15(["Accept Agreement"])
+        UC16(["Make Payment"])
+        UC17(["View Invoice"])
+        UC18(["View Rent Reminders"])
+        UC19(["Pay Monthly Rent"])
+        UC20(["View Payment History"])
+        UC21(["Chat with Landlord"])
+        UC22(["View Notifications"])
+    end
+
+    Tenant --> UC1
+    Tenant --> UC2
+    Tenant --> UC3
+    Tenant --> UC4
+    Tenant --> UC5
+    Tenant --> UC6
+    Tenant --> UC7
+    Tenant --> UC8
+    Tenant --> UC9
+    Tenant --> UC10
+    Tenant --> UC11
+    Tenant --> UC12
+    Tenant --> UC13
+    Tenant --> UC14
+    Tenant --> UC15
+    Tenant --> UC16
+    Tenant --> UC17
+    Tenant --> UC18
+    Tenant --> UC19
+    Tenant --> UC20
+    Tenant --> UC21
+    Tenant --> UC22
+    </div>
+  </div>
+
+  <h2>2. SmartLease - Landlord Panel Use Case Diagram</h2>
+  <p><strong>PlantUML File:</strong> <span class="puml-ref">docs/uml_use_case_landlord_panel.puml</span></p>
+  <p>Illustrates all 21 operational use cases for a property owner (Landlord).</p>
+  <div class="diagram-card">
+    <div class="mermaid">
+flowchart LR
+    Landlord([🏠 Landlord])
+
+    subgraph SYSTEM ["SmartLease - Landlord Panel"]
+        direction TB
+        UC1(["Register"])
+        UC2(["Email OTP Verification"])
+        UC3(["Login"])
+        UC4(["Manage Profile"])
+        UC5(["Add Property"])
+        UC6(["Upload Property Images"])
+        UC7(["Enter Property Details"])
+        UC8(["Set Rent and Deposit"])
+        UC9(["Manage Property Listing"])
+        UC10(["Update Property Status"])
+        UC11(["View Rental Requests"])
+        UC12(["Review Tenant Details"])
+        UC13(["Accept Rental Request"])
+        UC14(["Reject Rental Request"])
+        UC15(["Upload Rental Agreement"])
+        UC16(["View Agreement Status"])
+        UC17(["View Rental Details"])
+        UC18(["Track Rent Payments"])
+        UC19(["View Payment Information"])
+        UC20(["Chat with Tenant"])
+        UC21(["View Notifications"])
+    end
+
+    Landlord --> UC1
+    Landlord --> UC2
+    Landlord --> UC3
+    Landlord --> UC4
+    Landlord --> UC5
+    Landlord --> UC6
+    Landlord --> UC7
+    Landlord --> UC8
+    Landlord --> UC9
+    Landlord --> UC10
+    Landlord --> UC11
+    Landlord --> UC12
+    Landlord --> UC13
+    Landlord --> UC14
+    Landlord --> UC15
+    Landlord --> UC16
+    Landlord --> UC17
+    Landlord --> UC18
+    Landlord --> UC19
+    Landlord --> UC20
+    Landlord --> UC21
+    </div>
+  </div>
+
+  <h2>3. SmartLease - Admin Panel Use Case Diagram</h2>
+  <p><strong>PlantUML File:</strong> <span class="puml-ref">docs/uml_use_case_admin_panel.puml</span></p>
+  <p>Illustrates all 16 platform governance, analytics, and security oversight use cases.</p>
+  <div class="diagram-card">
+    <div class="mermaid">
+flowchart LR
+    Admin([🛡️ Admin])
+
+    subgraph SYSTEM ["SmartLease - Admin Panel"]
+        direction TB
+        UC1(["Admin Login"])
+        UC2(["View Admin Dashboard"])
+        UC3(["Manage Users"])
+        UC4(["View User Details"])
+        UC5(["Manage User Status"])
+        UC6(["Manage Properties"])
+        UC7(["View Property Details"])
+        UC8(["Manage Property Status"])
+        UC9(["Monitor Rental Activities"])
+        UC10(["View Booking Records"])
+        UC11(["Monitor Payments"])
+        UC12(["Monitor AI Usage"])
+        UC13(["View AI Usage Logs"])
+        UC14(["Monitor AI Costs"])
+        UC15(["View Activity Logs"])
+        UC16(["Manage Roles and Permissions"])
+    end
+
+    Admin --> UC1
+    Admin --> UC2
+    Admin --> UC3
+    Admin --> UC4
+    Admin --> UC5
+    Admin --> UC6
+    Admin --> UC7
+    Admin --> UC8
+    Admin --> UC9
+    Admin --> UC10
+    Admin --> UC11
+    Admin --> UC12
+    Admin --> UC13
+    Admin --> UC14
+    Admin --> UC15
+    Admin --> UC16
+    </div>
+  </div>
+
+  <h2>4. Master Unified System Use Case Diagram</h2>
+  <p><strong>PlantUML File:</strong> <span class="puml-ref">docs/uml_use_case_diagram.puml</span></p>
+  <p>Shows how all 3 human actors and the external Gemini AI service interact across system boundaries with <code>&lt;&lt;include&gt;&gt;</code> and <code>&lt;&lt;extend&gt;&gt;</code> relationships.</p>
+  <div class="diagram-card">
+    <div class="mermaid">
+flowchart LR
+    Tenant([👤 Tenant])
+    Landlord([🏠 Landlord])
+    Admin([🛡️ Admin])
+    AI([🤖 Google Gemini AI])
+
+    subgraph SYSTEM ["SmartLease System Platform"]
+        subgraph AUTH ["Authentication & Common"]
+            UC_AUTH(["Login & OTP Auth"])
+            UC_NOTIF(["View Notifications"])
+            UC_CHAT(["Direct Chat"])
+        end
+
+        subgraph TENANT_CORE ["Tenant Subsystem"]
+            UC_SEARCH(["Search & Filter Properties"])
+            UC_BOOK(["Submit Rental Request"])
+            UC_AI_REV(["AI Agreement Intelligence"])
+            UC_SIGN(["Accept Agreement"])
+            UC_PAY(["Make Payment & Get Invoice"])
+            UC_REMIND(["View Rent Reminders"])
+        end
+
+        subgraph LANDLORD_CORE ["Landlord Subsystem"]
+            UC_PROP(["Manage Properties"])
+            UC_REV_REQ(["Review & Accept/Reject Request"])
+            UC_UP_AGR(["Upload Agreement (PDF/DOCX)"])
+            UC_TRACK_PAY(["Track Payments & Reminders"])
+        end
+
+        subgraph ADMIN_CORE ["Admin Governance Subsystem"]
+            UC_DASH(["KPI Dashboard"])
+            UC_USER_MGT(["Manage Users & RBAC"])
+            UC_AUDIT(["Audit Logs & AI Telemetry"])
+        end
+    end
+
+    Tenant --> UC_AUTH
+    Tenant --> UC_NOTIF
+    Tenant --> UC_CHAT
+    Tenant --> UC_SEARCH
+    Tenant --> UC_BOOK
+    Tenant --> UC_AI_REV
+    Tenant --> UC_SIGN
+    Tenant --> UC_PAY
+    Tenant --> UC_REMIND
+
+    Landlord --> UC_AUTH
+    Landlord --> UC_NOTIF
+    Landlord --> UC_CHAT
+    Landlord --> UC_PROP
+    Landlord --> UC_REV_REQ
+    Landlord --> UC_UP_AGR
+    Landlord --> UC_TRACK_PAY
+
+    Admin --> UC_AUTH
+    Admin --> UC_DASH
+    Admin --> UC_USER_MGT
+    Admin --> UC_AUDIT
+
+    UC_AI_REV -.-> AI
+    </div>
+  </div>
+
+  <div class="note-box">
+    <strong>Report Tip:</strong> Open this file in Google Chrome or Microsoft Edge. Press <code>Ctrl + P</code> and choose <strong>"Save as PDF"</strong> to print crisp vector diagrams, or right-click any diagram to copy it into your Microsoft Word Major Project Report!
+  </div>
+</div>
+
+</body>
+</html>
+

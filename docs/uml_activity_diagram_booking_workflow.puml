@@ -1,0 +1,106 @@
+@startuml UML_Activity_Diagram_Booking_Workflow
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam shadowing true
+skinparam defaultFontName Inter, Arial, sans-serif
+skinparam ActivityFontSize 12
+skinparam ActivityDiamondFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #334155
+skinparam ActivityBorderColor #1E293B
+skinparam ActivityBackgroundColor #F8FAFC
+
+title Activity Diagram - Rental Booking Lifecycle & State-Machine Engine
+
+start
+:Tenant selects Property & enters tenancy dates;
+:System checks Property status is 'available';
+:Tenant submits rental booking request;
+
+:Rental status becomes **pending**;
+:Landlord receives notification of new application;
+
+if (Landlord decision?) then (reject)
+  :Landlord provides rejection reason;
+  :Rental status becomes **rejected**;
+  :System notifies Tenant of rejection;
+  stop
+else if (Tenant cancels while pending?) then (cancel)
+  :Rental status becomes **cancelled**;
+  stop
+else (accept)
+  :Landlord approves application;
+  :Rental status becomes **accepted**;
+endif
+
+:Landlord uploads or binds formal Rental Agreement;
+:System extracts document text;
+:Rental status becomes **agreement_pending**;
+:Tenant receives notification to review document;
+
+if (Conflicting booking accepted for same property?) then (conflict detected)
+  :Rental status transitions to **conflict**;
+  :Tenant and Landlord alerted;
+  :Rental status moves to **cancelled**;
+  stop
+else (no conflict)
+endif
+
+:Tenant performs AI review of agreement;
+
+if (Tenant agrees to terms & conditions?) then (no - request modifications)
+  :Tenant & Landlord discuss changes in Chat;
+  :Landlord uploads revised agreement;
+  :Agreement version incremented;
+  :Status remains **agreement_pending**;
+else (yes)
+  :Tenant acknowledges conditions & accepts agreement;
+  :Rental status transitions to **agreement_accepted**;
+endif
+
+:System prompts Tenant to initiate payment;
+:Rental status transitions to **payment_pending**;
+
+if (Payment window expires?) then (expired)
+  :Rental status transitions to **expired**;
+  stop
+else if (Tenant cancels before payment?) then (cancel)
+  :Rental status transitions to **cancelled**;
+  stop
+else (proceed)
+  :Tenant authorizes initial rent & deposit;
+  :Payment gateway processes transaction;
+  if (Payment authorized successfully?) then (yes)
+    :Payment status set to 'paid';
+    :Rental status transitions to **payment_success**;
+  else (no)
+    :Payment status set to 'failed';
+    :Tenant may retry payment;
+    stop
+  endif
+endif
+
+:System verifies payment transaction;
+:Rental status transitions to **confirmed**;
+:InvoiceService generates PDF invoice;
+:Property status updated to **rented**;
+
+:Lease start date arrives;
+:Rental status transitions to **active**;
+:Automated monthly rent reminders activated;
+
+if (Lease lifecycle conclusion?) then (normal completion)
+  :Lease reaches end date;
+  :Tenant vacates & deposit settled;
+  :Rental status transitions to **completed**;
+  :Property status returns to **available**;
+else (early termination / dispute)
+  :Agreement officially cancelled / terminated;
+  :Rental status transitions to **cancelled**;
+  :Property status returns to **available**;
+endif
+
+stop
+@enduml
+

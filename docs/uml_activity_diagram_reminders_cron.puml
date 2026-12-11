@@ -1,0 +1,73 @@
+@startuml UML_Activity_Diagram_Reminders_Cron
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam shadowing true
+skinparam defaultFontName Inter, Arial, sans-serif
+skinparam ActivityFontSize 12
+skinparam ActivityDiamondFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #334155
+skinparam ActivityBorderColor #1E293B
+skinparam ActivityBackgroundColor #F8FAFC
+
+title Activity Diagram - Automated Rent Reminders & Daily Cron Scheduler
+
+|Background Cron Scheduler|
+start
+:Trigger daily scheduled job (00:00 midnight);
+:Invoke RentReminderService.runRentReminderAutomation();
+
+|RentReminderService|
+partition "Phase 1: Status Progression of Existing Reminders" {
+  :Query unpaid reminders (status: 'upcoming' or 'due');
+  while (For each pending reminder)
+    if (Current Date >= Due Date && Current Date < Grace Period Limit) then (yes)
+      :Update reminder status to **due**;
+      :Send due notification to Tenant;
+    else if (Current Date >= Grace Period Limit) then (yes)
+      :Update reminder status to **overdue**;
+      :Dispatch high-priority alert to Tenant & Landlord;
+    else
+      :Keep status as **upcoming**;
+    endif
+  endwhile
+}
+
+partition "Phase 2: Monthly Recurring Reminder Generation" {
+  :Query all Rentals with status = 'active';
+  while (For each active Rental lease)
+    :Calculate next monthly billing cycle date\n(based on rental startDate day-of-month);
+    :Check if RentReminder already exists for this cycle;
+    if (Reminder exists for billing month?) then (yes)
+      :Skip generation (already recorded);
+    else (no)
+      :Check if billing date falls before rental.endDate;
+      if (Tenancy still active on due date?) then (yes)
+        :Create new RentReminder record\n(rental, property, landlord, tenant, amount, dueDate, status='upcoming');
+        :Send upcoming rent alert notification to Tenant;
+      else (no)
+        :Skip (Lease term completed);
+      endif
+    endif
+  endwhile
+}
+
+|Tenant|
+:Access "Reminders" page in Tenant Portal;
+:View list of Upcoming, Due, and Overdue rent payments;
+:Submit payment receipt or mark as paid;
+
+|SmartLease Platform|
+:Update RentReminder status to **paid**;
+:Set paidAt timestamp = current time;
+:Notify Landlord that rent has been marked as paid;
+
+|Landlord|
+:Inspect Reminders & Payments dashboard;
+:Verify rent receipt in bank account;
+:Acknowledge & confirm rent settlement;
+
+stop
+@enduml
+

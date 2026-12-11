@@ -1,0 +1,177 @@
+@startuml UML_Activity_Diagram_Master_Lifecycle
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam shadowing true
+skinparam defaultFontName Inter, Arial, sans-serif
+skinparam ActivityFontSize 12
+skinparam ActivityDiamondFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #334155
+skinparam ActivityBorderColor #1E293B
+skinparam ActivityBackgroundColor #F8FAFC
+
+title Master Activity Diagram - SmartLease End-to-End Rental & AI Intelligence Workflow
+
+|#E0F2FE|Tenant|
+|#ECFDF5|Landlord|
+|#F1F5F9|SmartLease Platform|
+|#FAF5FF|Gemini AI Service|
+|#FFFBEB|Payment Gateway|
+
+|Tenant|
+start
+:Browse properties with search & filters;
+:Select property of interest;
+:Click "Analyze Property Conditions";
+
+|SmartLease Platform|
+:Fetch property conditions & rules;
+:Format prompt for condition evaluation;
+
+|Gemini AI Service|
+:Evaluate rules for fairness, hidden restrictions, & deposits;
+:Return structured conditions analysis;
+
+|SmartLease Platform|
+:Cache & display analysis to Tenant;
+
+|Tenant|
+if (Agree with rules & conditions?) then (no)
+  :Abandon or look for alternative property;
+  stop
+else (yes)
+  :Select start and end lease dates;
+  :Submit Rental Booking Request;
+endif
+
+|SmartLease Platform|
+:Create Rental record with status 'pending';
+:Send real-time notification to Landlord;
+
+|Landlord|
+:Receive booking alert;
+:Inspect Tenant profile & requested dates;
+
+if (Accept rental booking application?) then (no)
+  :Enter rejection reason;
+  |SmartLease Platform|
+  :Update Rental status to 'rejected';
+  :Notify Tenant with rejection reason;
+  |Tenant|
+  :Receive rejection notification;
+  stop
+else (yes)
+  |Landlord|
+  :Approve rental booking;
+  :Upload customized Rental Agreement (PDF / DOCX);
+endif
+
+|SmartLease Platform|
+:Save agreement file to storage;
+:Extract raw text from PDF/DOCX via DocumentService;
+:Update Rental status to 'agreement_pending';
+:Notify Tenant that agreement is ready for review;
+
+|Tenant|
+:Access agreement review console;
+:Select AI Analysis options;
+
+fork
+  |Tenant|
+  :Request Plain-Language Summary;
+  |SmartLease Platform|
+  :Invoke AIService.generateAgreementSummary;
+  |Gemini AI Service|
+  :Generate section-by-section plain-language summary;
+fork again
+  |Tenant|
+  :Request Risk & Red-Flag Detection;
+  |SmartLease Platform|
+  :Invoke AIService.detectAgreementRisks;
+  |Gemini AI Service|
+  :Detect hidden fees, penalty clauses & one-sided terms;
+fork again
+  |Tenant|
+  :Highlight specific complex legal clause;
+  |SmartLease Platform|
+  :Invoke AIService.explainClause;
+  |Gemini AI Service|
+  :Translate legal jargon into simplified meaning;
+fork again
+  |Tenant|
+  :Ask interactive question in Document Chat;
+  |SmartLease Platform|
+  :Invoke AIService.answerAgreementQuestion;
+  |Gemini AI Service|
+  :Answer question grounded strictly in agreement context;
+end fork
+
+|SmartLease Platform|
+:Save analyses in AgreementAnalysis collection;
+:Log token usage & operation in AIUsage collection;
+:Display insights in Tenant dashboard;
+
+|Tenant|
+if (Satisfied with agreement terms?) then (no)
+  :Open direct chat with Landlord to negotiate;
+  |Landlord|
+  :Discuss and resolve clauses with Tenant;
+  :Upload revised agreement version;
+  |SmartLease Platform|
+  :Increment agreement version;
+  :Re-extract document text;
+  |Tenant|
+  :Re-examine revised agreement;
+else (yes)
+endif
+
+|Tenant|
+:Formally accept agreement & acknowledge rules;
+
+|SmartLease Platform|
+:Record acceptedAgreement, version, and timestamp;
+:Transition Rental status to 'agreement_accepted';
+:Transition Rental status to 'payment_pending';
+:Notify Tenant to proceed to checkout;
+
+|Tenant|
+:Review payment summary (First Month Rent + Security Deposit);
+:Select payment method (Card, UPI, Netbanking);
+:Authorize transaction;
+
+|Payment Gateway|
+:Process transaction securely;
+if (Transaction authorized?) then (no)
+  |SmartLease Platform|
+  :Record failed payment attempt;
+  :Notify Tenant with retry option;
+  |Tenant|
+  :Retry payment or select different payment method;
+else (yes)
+  |Payment Gateway|
+  :Return transactionId and success status;
+endif
+
+|SmartLease Platform|
+:Create verified Payment document;
+:Trigger InvoiceService;
+:Generate official PDF tax invoice with QR & Invoice#;
+:Transition Rental status to 'payment_success';
+:Transition Rental status to 'confirmed';
+:Transition Rental status to 'active';
+:Transition Property status to 'rented';
+:Send confirmation email with invoice attachment;
+:Send in-app notifications to Tenant & Landlord;
+
+|Landlord|
+:Receive payment received notification;
+:Access booking dashboard with confirmed tenant;
+
+|Tenant|
+:Download payment invoice & signed agreement copy;
+:Access active rental lease dashboard;
+
+stop
+@enduml
+

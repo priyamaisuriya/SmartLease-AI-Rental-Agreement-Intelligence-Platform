@@ -1,0 +1,67 @@
+@startuml UML_Use_Case_Admin_Panel
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam shadowing true
+skinparam packageStyle rectangle
+
+skinparam actor {
+    BackgroundColor #FEF2F2
+    BorderColor #DC2626
+    FontName Inter, Arial, sans-serif
+    FontSize 12
+    FontStyle bold
+}
+
+skinparam usecase {
+    BackgroundColor #F8FAFC
+    BorderColor #EF4444
+    FontName Inter, Arial, sans-serif
+    FontSize 11
+    ArrowColor #334155
+}
+
+title SmartLease - Admin Panel Use Case Diagram
+
+left to right direction
+
+actor "Admin" as Admin
+
+rectangle "SmartLease - Admin Panel" {
+    usecase "Admin Login" as UC1
+    usecase "View Admin Dashboard" as UC2
+    usecase "Manage Users" as UC3
+    usecase "View User Details" as UC4
+    usecase "Manage User Status" as UC5
+    usecase "Manage Properties" as UC6
+    usecase "View Property Details" as UC7
+    usecase "Manage Property Status" as UC8
+    usecase "Monitor Rental Activities" as UC9
+    usecase "View Booking Records" as UC10
+    usecase "Monitor Payments" as UC11
+    usecase "Monitor AI Usage" as UC12
+    usecase "View AI Usage Logs" as UC13
+    usecase "Monitor AI Costs" as UC14
+    usecase "View Activity Logs" as UC15
+    usecase "Manage Roles and Permissions" as UC16
+}
+
+Admin --> UC1
+Admin --> UC2
+Admin --> UC3
+Admin --> UC4
+Admin --> UC5
+Admin --> UC6
+Admin --> UC7
+Admin --> UC8
+Admin --> UC9
+Admin --> UC10
+Admin --> UC11
+Admin --> UC12
+Admin --> UC13
+Admin --> UC14
+Admin --> UC15
+Admin --> UC16
+
+@enduml
+

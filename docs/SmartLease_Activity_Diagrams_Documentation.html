@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartLease AI - Activity Diagrams & Process Documentation</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'default',
+      flowchart: { curve: 'basis', htmlLabels: true }
+    });
+  </script>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --secondary: #0f172a;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text: #334155;
+      --heading: #0f172a;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.65;
+      color: var(--text);
+      background-color: var(--bg);
+      margin: 0;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      padding: 48px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      border: 1px solid var(--border);
+    }
+    h1 {
+      color: var(--primary);
+      border-bottom: 3px solid var(--primary);
+      padding-bottom: 12px;
+      font-size: 28px;
+      margin-top: 0;
+    }
+    h2 {
+      color: var(--heading);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-top: 36px;
+      font-size: 22px;
+    }
+    h3 {
+      color: #2563eb;
+      font-size: 18px;
+      margin-top: 24px;
+    }
+    p, li {
+      font-size: 15px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 9999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-right: 8px;
+    }
+    .diagram-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      margin: 24px 0;
+      overflow-x: auto;
+      box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      text-align: left;
+    }
+    th {
+      background-color: #f1f5f9;
+      color: var(--heading);
+      font-weight: 600;
+    }
+    tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+    .note-box {
+      background: #f0fdf4;
+      border-left: 4px solid #16a34a;
+      padding: 14px 18px;
+      margin: 18px 0;
+      border-radius: 0 8px 8px 0;
+      font-size: 14px;
+    }
+    .puml-ref {
+      font-family: monospace;
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+      .diagram-card { page-break-inside: avoid; }
+      h2 { page-break-before: always; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>SmartLease: AI Rental Agreement Intelligence Platform</h1>
+  <p><span class="badge">Major Project (Sem-1)</span> <span class="badge">UML Dynamic Modeling</span> <span class="badge">System Architecture</span></p>
+  <p><strong>Comprehensive Activity Diagrams & Process Documentation</strong> detailing the end-to-end workflows of Tenants, Landlords, Admin, Gemini AI, and Payment subsystems.</p>
+
+  <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;">
+
+  <h2>1. System Overview & Actors</h2>
+  <ul>
+    <li><strong>Tenant (Renter):</strong> Discovers properties, pre-screens rules with AI, submits bookings, evaluates legal clauses with Gemini AI (summary, risk alerts, clause explanations, and document chat), accepts agreements, and pays online.</li>
+    <li><strong>Landlord (Property Owner):</strong> Creates listings, defines conditions, accepts/rejects applications, uploads legal agreements (PDF/DOCX), discusses terms via chat, and manages rent settlements.</li>
+    <li><strong>SmartLease Platform:</strong> Node.js/Express backend enforcing Mongoose validations, 13-state rental state-machine, document text parsing, PDFKit invoicing, and daily cron automation.</li>
+    <li><strong>Google Gemini AI:</strong> Primary <code>gemini-3.7-flash</code> and fallback <code>gemini-2.5-flash</code> providing contract intelligence, risk detection, and grounded Q&A.</li>
+    <li><strong>Payment Gateway:</strong> Secure transaction handling with concurrency guards and PDF invoice compilation.</li>
+  </ul>
+
+  <h2>2. Master End-to-End Rental Agreement Lifecycle (Swimlane)</h2>
+  <p><strong>PlantUML Source:</strong> <span class="puml-ref">docs/uml_activity_diagram_master_lifecycle.puml</span></p>
+  <div class="diagram-card">
+    <div class="mermaid">
+flowchart TD
+    subgraph TENANT ["👤 Tenant"]
+        T_START((Start)) --> T_BROWSE["Browse Properties & Apply Filters"]
+        T_BROWSE --> T_PREVIEW["Select Property & Request AI Condition Check"]
+        T_COND_CHECK{"Agree with rules?"}
+        T_COND_CHECK -- No --> T_ABORT((Exit / Select Other))
+        T_COND_CHECK -- Yes --> T_BOOK["Select Dates & Submit Rental Application"]
+        T_REVIEW_AGREE["Receive Agreement Ready Alert"]
+        T_RUN_AI["Request AI Analysis Suite"]
+        T_SATISFIED{"Accept Terms?"}
+        T_NEGOTIATE["Open Direct Chat with Landlord"]
+        T_FORMAL_ACCEPT["Formally Accept Agreement & Conditions"]
+        T_PAY_SCREEN["Navigate to Checkout"]
+        T_PAY_AUTH["Authorize Payment (Card / UPI / Netbanking)"]
+        T_DONE((Lease Active - Download PDF Invoice))
+    end
+
+    subgraph LANDLORD ["🏠 Landlord"]
+        L_NOTIF["Receive New Rental Application"]
+        L_DECISION{"Approve Application?"}
+        L_REJECT["Enter Rejection Reason"]
+        L_UPLOAD["Upload Legal Rental Agreement (PDF / DOCX)"]
+        L_CHAT_RESOLVE["Discuss / Resolve Clauses"]
+        L_CONFIRM_NOTIF["Receive Payment & Lease Confirmed Alert"]
+    end
+
+    subgraph BACKEND ["⚙️ SmartLease Platform (Backend)"]
+        B_COND["Fetch Rules & Format AI Prompt"]
+        B_CREATE_RENTAL["Create Rental (Status: pending)"]
+        B_SET_REJ["Update Rental (Status: rejected)"]
+        B_EXTRACT["DocumentService: Extract Raw Text from File"]
+        B_SET_AGR_PEND["Update Rental (Status: agreement_pending)"]
+        B_AI_CACHE["Cache Analysis to AgreementAnalysis & Log AIUsage"]
+        B_SET_AGR_ACC["Update Rental (Status: agreement_accepted -> payment_pending)"]
+        B_VERIFY_PAY["Create Payment Record & Set Status to paid"]
+        B_INVOICE["InvoiceService: Compile PDF Tax Invoice"]
+        B_ACTIVATE["Update Rental: confirmed -> active | Property: rented"]
+    end
+
+    subgraph AI_SERVICE ["🤖 Google Gemini AI"]
+        AI_COND["Analyze Property Rules for Red Flags"]
+        AI_PARALLEL["Process Multi-Vector Analysis:\n1. Summary\n2. Risk Detection\n3. Clause Explainer\n4. Interactive Q&A"]
+    end
+
+    subgraph GATEWAY ["💳 Payment Gateway"]
+        GW_PROC["Process Transaction Securely"]
+        GW_VERIFY{"Payment Approved?"}
+    end
+
+    T_PREVIEW --> B_COND --> AI_COND --> T_COND_CHECK
+    T_BOOK --> B_CREATE_RENTAL --> L_NOTIF --> L_DECISION
+    L_DECISION -- Reject --> L_REJECT --> B_SET_REJ --> T_ABORT
+    L_DECISION -- Approve --> L_UPLOAD --> B_EXTRACT --> B_SET_AGR_PEND --> T_REVIEW_AGREE
+    T_REVIEW_AGREE --> T_RUN_AI --> AI_PARALLEL --> B_AI_CACHE --> T_SATISFIED
+    T_SATISFIED -- No --> T_NEGOTIATE --> L_CHAT_RESOLVE --> L_UPLOAD
+    T_SATISFIED -- Yes --> T_FORMAL_ACCEPT --> B_SET_AGR_ACC --> T_PAY_SCREEN
+    T_PAY_SCREEN --> T_PAY_AUTH --> GW_PROC --> GW_VERIFY
+    GW_VERIFY -- No --> T_PAY_SCREEN
+    GW_VERIFY -- Yes --> B_VERIFY_PAY --> B_INVOICE --> B_ACTIVATE
+    B_ACTIVATE --> L_CONFIRM_NOTIF
+    B_ACTIVATE --> T_DONE
+    </div>
+  </div>
+
+  <h2>3. AI Agreement Intelligence & Analysis Pipeline</h2>
+  <p><strong>PlantUML Source:</strong> <span class="puml-ref">docs/uml_activity_diagram_ai_pipeline.puml</span></p>
+  <div class="diagram-card">
+    <div class="mermaid">
+flowchart TD
+    START((Start)) --> A1["User requests AI Analysis\n(Summary / Risk / Clause / QA)"]
+    A1 --> A2["Verify JWT Auth & Permissions"]
+    A2 --> A3{"Is Analysis already\ncached in DB?"}
+    
+    A3 -- Yes --> A4["Fetch from AgreementAnalysis collection"]
+    A4 --> DISPLAY["Render Formatted Markdown / JSON to User"]
+    DISPLAY --> FINISH((End))
+    
+    A3 -- No --> A5{"Has document text\nbeen extracted?"}
+    A5 -- Yes --> A6["Load pre-extracted text from Agreement document"]
+    
+    A5 -- No --> A7{"Detect File Extension"}
+    A7 -- .pdf --> A8["Parse via DocumentService (pdf-parse buffer)"]
+    A7 -- .docx --> A9["Parse via DocumentService (mammoth text parser)"]
+    A8 --> A10["Normalize whitespace & clean legal text"]
+    A9 --> A10
+    A10 --> A11["Save extractedText to Agreement in DB"]
+    A11 --> A6
+    
+    A6 --> A12["Format Prompt with Legal System Guardrails"]
+    
+    subgraph MODEL_FALLBACK ["Model Execution & Automatic Fallback"]
+        A12 --> M1["Invoke Primary Model: gemini-3.7-flash"]
+        M1 --> M2{"Inference Success?"}
+        M2 -- Yes --> M3["Receive Structured AI Response"]
+        M2 -- No (Quota / Timeout / Error) --> M4["Log Warning & Trigger Fallback: gemini-2.5-flash"]
+        M4 --> M5{"Fallback Success?"}
+        M5 -- Yes --> M3
+        M5 -- No --> M6["Format Friendly Error & Save failed in AIUsage"]
+    end
+    
+    M6 --> ERR_DISPLAY["Show Retry Notice on UI"] --> FINISH
+    
+    M3 --> S1["Save Result in AgreementAnalysis"]
+    S1 --> S2["Record Metric Entry in AIUsage\n(user, model, operation, status='success')"]
+    S2 --> DISPLAY
+    </div>
+  </div>
+
+  <h2>4. Rental Booking Lifecycle & State-Machine Engine</h2>
+  <p><strong>PlantUML Source:</strong> <span class="puml-ref">docs/uml_activity_diagram_booking_workflow.puml</span></p>
+  <div class="diagram-card">
+    <div class="mermaid">
+flowchart TD
+    S0((Start)) --> B1["Tenant Submits Booking Request"]
+    B1 --> S_PENDING["Status: pending"]
+    
+    S_PENDING --> D1{"Landlord Action?"}
+    D1 -- Reject --> S_REJECTED["Status: rejected\n(rejectionReason recorded)"]
+    D1 -- Tenant Cancels --> S_CANCELLED["Status: cancelled"]
+    D1 -- Accept --> S_ACCEPTED["Status: accepted"]
+    
+    S_ACCEPTED --> B2["Landlord uploads / assigns Agreement"]
+    B2 --> S_AGR_PEND["Status: agreement_pending"]
+    
+    S_AGR_PEND --> D2{"Double Booking / Overlap?"}
+    D2 -- Conflict detected --> S_CONFLICT["Status: conflict"] --> S_CANCELLED
+    D2 -- No Conflict --> B3["Tenant reviews via AI Tools"]
+    
+    B3 --> D3{"Tenant Agrees to Terms?"}
+    D3 -- Negotiate --> B4["Chat with Landlord & upload rev version"] --> S_AGR_PEND
+    D3 -- Accept --> S_AGR_ACC["Status: agreement_accepted\n(version & timestamp locked)"]
+    
+    S_AGR_ACC --> S_PAY_PEND["Status: payment_pending"]
+    
+    S_PAY_PEND --> D4{"Payment Result?"}
+    D4 -- Timeout / No Pay --> S_EXPIRED["Status: expired"]
+    D4 -- Cancelled by User --> S_CANCELLED
+    D4 -- Payment Successful --> S_PAY_SUCC["Status: payment_success"]
+    
+    S_PAY_SUCC --> S_CONFIRMED["Status: confirmed\n(Property Status -> rented)"]
+    S_CONFIRMED --> S_ACTIVE["Status: active\n(Lease Term starts)"]
+    
+    S_ACTIVE --> D5{"Lease Conclusion"}
+    D5 -- Normal Expiry --> S_COMPLETED["Status: completed\n(Property Status -> available)"]
+    D5 -- Early Dispute --> S_CANCELLED
+    
+    S_REJECTED --> END_NODE((End))
+    S_COMPLETED --> END_NODE
+    S_CANCELLED --> END_NODE
+    S_EXPIRED --> END_NODE
+    </div>
+  </div>
+
+  <h2>5. Payment Processing & Automated PDF Invoicing</h2>
+  <p><strong>PlantUML Source:</strong> <span class="puml-ref">docs/uml_activity_diagram_payment_invoice.puml</span></p>
+  <div class="diagram-card">
+    <div class="mermaid">
+flowchart TD
+    P_START((Start)) --> P1["Tenant opens Payment Screen"]
+    P1 --> P2["Calculate Due Amount:\nFirst Month Rent + Security Deposit"]
+    P2 --> P3{"Check DB for existing open payment"}
+    
+    P3 -- Found open order --> P4["Reuse existing order"]
+    P3 -- None found --> P5["Create new Payment document (status: created)"]
+    P4 --> P6["Select Mock Payment Method:\n[Card | UPI | Netbanking]"]
+    P5 --> P6
+    
+    P6 --> P7["Tenant Enters Credentials & Confirms"]
+    P7 --> P8{"Gateway Authorization"}
+    
+    P8 -- Failed --> P9["Update Payment status to failed"]
+    P9 --> P10["Show Error Alert with Retry"] --> P6
+    
+    P8 -- Success --> P11["Update Payment status to paid\nRecord transactionId & paidAt"]
+    P11 --> P12["Update Rental: agreement_accepted -> payment_success -> confirmed"]
+    P12 --> P13["Update Property: available -> rented"]
+    
+    subgraph INVOICE_GENERATION ["InvoiceService Engine"]
+        P13 --> I1["Generate Sequential Invoice Number (INV-YYYYMMDD-XXXX)"]
+        I1 --> I2["Compile PDF Document with:\n- Platform & Tax Details\n- Landlord & Tenant Profiles\n- Rental & Property Specifications\n- Itemized Rent & Deposit Breakdown\n- Transaction ID & Timestamp"]
+        I2 --> I3["Save PDF to uploads/invoices/ directory"]
+        I3 --> I4["Save invoiceNumber & invoicePath to Payment record"]
+    end
+    
+    I4 --> N1["Send confirmation email with PDF Invoice attached to Tenant"]
+    I4 --> N2["Send payment notification email to Landlord"]
+    I4 --> N3["Trigger real-time in-app notifications"]
+    
+    N1 --> P_END((Tenant Downloads Invoice PDF))
+    N2 --> P_END
+    N3 --> P_END
+    </div>
+  </div>
+
+  <h2>6. User Registration & OTP Email Verification</h2>
+  <p><strong>PlantUML Source:</strong> <span class="puml-ref">docs/uml_activity_diagram_auth_otp.puml</span></p>
+  <div class="diagram-card">
+    <div class="mermaid">
+flowchart TD
+    AUTH_START((Start)) --> U1["User submits Registration Form\n(Name, Email, Password, Role, Phone)"]
+    U1 --> U2["Validate fields & regex formatting"]
+    U2 --> U3{"Does Email already exist in User collection?"}
+    
+    U3 -- Yes --> U4["Return HTTP 400 'Email already registered'"] --> STOP_NODE((Exit))
+    
+    U3 -- No --> U5["Generate secure 6-digit numeric OTP"]
+    U5 --> U6["Hash OTP with SHA-256"]
+    U6 --> U7["Upsert EmailVerification record\n(expiresAt: 10 mins, attempts: 0)"]
+    U7 --> U8["Send Verification Email via Nodemailer"]
+    
+    U8 --> U9["User receives email & enters OTP on screen"]
+    U9 --> U10["Lookup EmailVerification by email"]
+    
+    U10 --> U11{"Does OTP Record Exist?"}
+    U11 -- No (Expired via TTL) --> U12["Return HTTP 400 'OTP Expired'"]
+    U12 --> U13["Prompt User to Click 'Resend OTP'"] --> U5
+    
+    U11 -- Yes --> U14{"Are failed attempts >= 5?"}
+    U14 -- Yes --> U15["Delete record & Return HTTP 429 'Too many attempts'"] --> STOP_NODE
+    
+    U14 -- No --> U16{"Entered OTP Hash == Stored Hash?"}
+    U16 -- No --> U17["Increment attempts counter in DB"]
+    U17 --> U18["Display 'Invalid OTP' Error"] --> U9
+    
+    U16 -- Yes --> U19["Mark EmailVerification verified = true"]
+    U19 --> U20["Hash password with bcrypt (10 rounds)"]
+    U20 --> U21["Create User record (emailVerified: true, isActive: true)"]
+    U21 --> U22["Fetch sessionTimeoutMinutes from PlatformSettings"]
+    U22 --> U23["Generate Signed JWT Token"]
+    U23 --> U24["Log event in ActivityLog"]
+    U24 --> U25["Redirect User to Role-Specific Dashboard"] --> AUTH_END((Logged In))
+    </div>
+  </div>
+
+  <h2>7. Automated Rent Reminders & Daily Cron Scheduler</h2>
+  <p><strong>PlantUML Source:</strong> <span class="puml-ref">docs/uml_activity_diagram_reminders_cron.puml</span></p>
+  <div class="diagram-card">
+    <div class="mermaid">
+flowchart TD
+    CRON_START((Daily 00:00 Cron Trigger)) --> C1["Execute RentReminderService.runRentReminderAutomation()"]
+    
+    subgraph PHASE1 ["Phase 1: Progress Existing Unpaid Reminders"]
+        C1 --> P1_SCAN["Query unpaid reminders (status: upcoming OR due)"]
+        P1_SCAN --> P1_LOOP{"Check each reminder against current date"}
+        P1_LOOP -- Today >= DueDate && < GraceLimit --> P1_DUE["Update status to due & notify Tenant"]
+        P1_LOOP -- Today >= GraceLimit --> P1_OVERDUE["Update status to overdue & send urgent alert to Tenant + Landlord"]
+        P1_LOOP -- Today < DueDate --> P1_KEEP["Retain status as upcoming"]
+    end
+    
+    subgraph PHASE2 ["Phase 2: Generate Monthly Recurring Reminders"]
+        P1_DUE --> P2_SCAN["Query all Rentals with status = 'active'"]
+        P1_OVERDUE --> P2_SCAN
+        P1_KEEP --> P2_SCAN
+        
+        P2_SCAN --> P2_LOOP{"For each active Rental lease"}
+        P2_LOOP --> P2_CALC["Calculate next monthly due date from startDate day-of-month"]
+        P2_CALC --> P2_CHECK{"Does RentReminder exist for this billing cycle?"}
+        
+        P2_CHECK -- Yes --> P2_SKIP["Skip generation (already recorded)"]
+        P2_CHECK -- No --> P2_ACTIVE{"Is DueDate <= Rental.endDate?"}
+        
+        P2_ACTIVE -- Yes --> P2_CREATE["Insert new RentReminder record\n(amount = rental.monthlyRent, status = upcoming)"]
+        P2_CREATE --> P2_ALERT["Dispatch upcoming rent reminder notification to Tenant"]
+        P2_ACTIVE -- No --> P2_EXPIRE["Lease tenure ending; skip generation"]
+    end
+    
+    subgraph USER_SETTLEMENT ["Tenant & Landlord Settlement Flow"]
+        P2_ALERT --> T_VIEW["Tenant views reminders on Reminders Dashboard"]
+        T_VIEW --> T_MARK["Tenant pays rent & marks reminder as paid"]
+        T_MARK --> S_UPDATE["Platform updates status: paid, paidAt: now()"]
+        S_UPDATE --> L_VERIFY["Landlord reviews and confirms payment receipt"]
+    end
+    
+    L_VERIFY --> CRON_END((End of Job))
+    P2_SKIP --> CRON_END
+    P2_EXPIRE --> CRON_END
+    </div>
+  </div>
+
+  <h2>8. Database Collections Reference Table</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Collection</th>
+        <th>Model</th>
+        <th>Associated Activity Workflow</th>
+        <th>Primary State / Status Fields</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>users</code></td><td>User</td><td>Registration, Login, Role Verification</td><td><code>role</code>, <code>isActive</code>, <code>emailVerified</code></td></tr>
+      <tr><td><code>properties</code></td><td>Property</td><td>Listing, Discovery, Tenancy Confirmation</td><td><code>status</code> (available, rented, inactive)</td></tr>
+      <tr><td><code>rentals</code></td><td>Rental</td><td>Booking, AI Analysis, Payment, Tenancy</td><td><code>status</code> (13 states), <code>acceptedAgreement</code></td></tr>
+      <tr><td><code>agreements</code></td><td>Agreement</td><td>Upload, Document Parsing, Signing</td><td><code>extractedText</code>, <code>version</code>, <code>status</code></td></tr>
+      <tr><td><code>agreementanalyses</code></td><td>AgreementAnalysis</td><td>AI Summary, Risk Detection, Q&A Cache</td><td><code>type</code>, <code>input</code>, <code>result</code></td></tr>
+      <tr><td><code>payments</code></td><td>Payment</td><td>Checkout, Invoicing</td><td><code>paymentStatus</code>, <code>invoiceNumber</code>, <code>transactionId</code></td></tr>
+      <tr><td><code>rentreminders</code></td><td>RentReminder</td><td>Monthly Billing, Daily Cron</td><td><code>status</code> (upcoming, due, overdue, paid)</td></tr>
+      <tr><td><code>aiusages</code></td><td>AIUsage</td><td>Telemetry & Fallback Audit</td><td><code>model</code>, <code>operation</code>, <code>status</code></td></tr>
+      <tr><td><code>conversations</code></td><td>Conversation</td><td>Tenant-Landlord Chat</td><td><code>participants</code>, <code>lastMessage</code></td></tr>
+      <tr><td><code>chatmessages</code></td><td>ChatMessage</td><td>Direct Messaging</td><td><code>sender</code>, <code>recipient</code>, <code>text</code></td></tr>
+      <tr><td><code>notifications</code></td><td>Notification</td><td>In-App Alerts</td><td><code>type</code>, <code>isRead</code>, <code>relatedEntityId</code></td></tr>
+      <tr><td><code>activitylogs</code></td><td>ActivityLog</td><td>Audit Logging</td><td><code>action</code>, <code>module</code>, <code>status</code></td></tr>
+      <tr><td><code>emailverifications</code></td><td>EmailVerification</td><td>OTP Two-Factor Registration</td><td><code>otpHash</code>, <code>expiresAt</code>, <code>attempts</code></td></tr>
+      <tr><td><code>feedbacks</code></td><td>Feedback</td><td>User Reviews</td><td><code>rating</code>, <code>category</code>, <code>status</code></td></tr>
+      <tr><td><code>rolepermissions</code></td><td>RolePermission</td><td>Admin RBAC Matrix</td><td><code>role</code>, <code>permissions</code></td></tr>
+      <tr><td><code>platformsettings</code></td><td>PlatformSettings</td><td>System Global Config</td><td><code>sessionTimeoutMinutes</code>, <code>siteName</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="note-box">
+    <strong>Tip for Report & Presentations:</strong> You can print this file directly to PDF using <code>Ctrl + P</code> in any modern browser (Chrome, Edge) or copy the rendered visual diagrams into Microsoft Word for your Major Project Report.
+  </div>
+</div>
+
+</body>
+</html>
+

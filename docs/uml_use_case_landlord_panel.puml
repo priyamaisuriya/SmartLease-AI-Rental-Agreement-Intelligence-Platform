@@ -1,0 +1,77 @@
+@startuml UML_Use_Case_Landlord_Panel
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam shadowing true
+skinparam packageStyle rectangle
+
+skinparam actor {
+    BackgroundColor #ECFDF5
+    BorderColor #059669
+    FontName Inter, Arial, sans-serif
+    FontSize 12
+    FontStyle bold
+}
+
+skinparam usecase {
+    BackgroundColor #F8FAFC
+    BorderColor #10B981
+    FontName Inter, Arial, sans-serif
+    FontSize 11
+    ArrowColor #334155
+}
+
+title SmartLease - Landlord Panel Use Case Diagram
+
+left to right direction
+
+actor "Landlord" as Landlord
+
+rectangle "SmartLease - Landlord Panel" {
+    usecase "Register" as UC1
+    usecase "Email OTP Verification" as UC2
+    usecase "Login" as UC3
+    usecase "Manage Profile" as UC4
+    usecase "Add Property" as UC5
+    usecase "Upload Property Images" as UC6
+    usecase "Enter Property Details" as UC7
+    usecase "Set Rent and Deposit" as UC8
+    usecase "Manage Property Listing" as UC9
+    usecase "Update Property Status" as UC10
+    usecase "View Rental Requests" as UC11
+    usecase "Review Tenant Details" as UC12
+    usecase "Accept Rental Request" as UC13
+    usecase "Reject Rental Request" as UC14
+    usecase "Upload Rental Agreement" as UC15
+    usecase "View Agreement Status" as UC16
+    usecase "View Rental Details" as UC17
+    usecase "Track Rent Payments" as UC18
+    usecase "View Payment Information" as UC19
+    usecase "Chat with Tenant" as UC20
+    usecase "View Notifications" as UC21
+}
+
+Landlord --> UC1
+Landlord --> UC2
+Landlord --> UC3
+Landlord --> UC4
+Landlord --> UC5
+Landlord --> UC6
+Landlord --> UC7
+Landlord --> UC8
+Landlord --> UC9
+Landlord --> UC10
+Landlord --> UC11
+Landlord --> UC12
+Landlord --> UC13
+Landlord --> UC14
+Landlord --> UC15
+Landlord --> UC16
+Landlord --> UC17
+Landlord --> UC18
+Landlord --> UC19
+Landlord --> UC20
+Landlord --> UC21
+
+@enduml
+

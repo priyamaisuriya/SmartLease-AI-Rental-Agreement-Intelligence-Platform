@@ -5,11 +5,13 @@ import React, {
 
 import {
   useNavigate,
-  useParams
+  useParams,
+  Link
 } from 'react-router-dom';
 
 import {
   ArrowLeft,
+  ArrowLeftRight,
   MapPin,
   Calendar,
   Home,
@@ -21,11 +23,18 @@ import {
   FileText,
   Mail,
   Download,
-  MessageSquare
+  MessageSquare,
+  Heart,
+  Check
 } from 'lucide-react';
 
 import api from '../services/api';
 import PropertyImageGallery from '../components/common/PropertyImageGallery';
+import {
+  getCompareIds,
+  subscribeCompareIds,
+  toggleCompareId
+} from '../utils/propertyCompare';
 
 
 const PropertyDetails = () => {
@@ -171,6 +180,11 @@ const PropertyDetails = () => {
     setIsAnalyzingConditions
   ] = useState(false);
 
+  const [isSaved, setIsSaved] = useState(false);
+  const [savingWishlist, setSavingWishlist] = useState(false);
+  const [compareIds, setCompareIds] = useState(() => getCompareIds());
+  const [compareNotice, setCompareNotice] = useState('');
+
 
   // ============================================================
   // TODAY
@@ -230,6 +244,46 @@ const PropertyDetails = () => {
     }
 
   }, [id]);
+
+  useEffect(() => {
+    const loadSavedStatus = async () => {
+      try {
+        const res = await api.get('/properties/saved');
+        const ids = res.data?.savedIds || [];
+        setIsSaved(ids.includes(id));
+      } catch {
+        // Non-blocking
+      }
+    };
+    if (id) loadSavedStatus();
+    return subscribeCompareIds(setCompareIds);
+  }, [id]);
+
+  const handleToggleWishlist = async () => {
+    if (!id || savingWishlist) return;
+    const prev = isSaved;
+    setIsSaved(!prev);
+    setSavingWishlist(true);
+    try {
+      const res = await api.post(`/properties/saved/${id}`);
+      setIsSaved(Boolean(res.data?.saved));
+    } catch {
+      setIsSaved(prev);
+      setCompareNotice('Could not update wishlist. Please try again.');
+    } finally {
+      setSavingWishlist(false);
+    }
+  };
+
+  const handleToggleCompare = () => {
+    if (!id) return;
+    const res = toggleCompareId(id);
+    if (!res.ok && res.reason === 'max') {
+      setCompareNotice('You can compare up to 3 properties at a time.');
+      return;
+    }
+    setCompareNotice('');
+  };
 
 
   // ============================================================
@@ -1223,9 +1277,9 @@ const PropertyDetails = () => {
 
             <div className="bg-white rounded-2xl p-7 mb-6">
 
-              <div className="flex items-start justify-between gap-4 mb-4">
+              <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
 
-                <div>
+                <div className="min-w-0 flex-1">
 
                   <h1 className="text-3xl font-semibold text-ink">
 
@@ -1257,18 +1311,78 @@ const PropertyDetails = () => {
                 </div>
 
 
-                <span
-                  className={`px-3 py-1.5 rounded-full text-sm ${property.status === 'available'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-gray-100 text-gray-600'
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleToggleWishlist}
+                    disabled={savingWishlist}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                      isSaved
+                        ? 'bg-risk-red-bg border-risk-red/30 text-risk-red'
+                        : 'bg-paper border-border text-ink hover:bg-paper-card'
                     }`}
-                >
+                  >
+                    <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                    <span>{isSaved ? 'Saved' : 'Save'}</span>
+                  </button>
 
-                  {property.status}
+                  <button
+                    type="button"
+                    onClick={handleToggleCompare}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                      compareIds.includes(id)
+                        ? 'bg-lease-50 border-lease-500 text-lease-700'
+                        : 'bg-paper border-border text-ink hover:bg-paper-card'
+                    }`}
+                  >
+                    {compareIds.includes(id) ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Comparing</span>
+                      </>
+                    ) : (
+                      <>
+                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                        <span>Compare</span>
+                      </>
+                    )}
+                  </button>
 
-                </span>
+                  {compareIds.length >= 2 && (
+                    <Link
+                      to={`/compare?ids=${compareIds.join(',')}`}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-ink text-paper hover:bg-ink-dark"
+                    >
+                      View Comparison ({compareIds.length})
+                    </Link>
+                  )}
+
+                  <span
+                    className={`px-3 py-1.5 rounded-full text-sm ${property.status === 'available'
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-gray-100 text-gray-600'
+                      }`}
+                  >
+
+                    {property.status}
+
+                  </span>
+                </div>
 
               </div>
+
+              {compareNotice && (
+                <div className="mb-4 px-3 py-2 rounded-lg bg-risk-amber-bg border border-risk-amber/30 text-xs text-ink flex items-center justify-between gap-2">
+                  <span>{compareNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => setCompareNotice('')}
+                    className="text-text-muted hover:text-ink cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
 
 
               <p className="text-ink-muted leading-7">

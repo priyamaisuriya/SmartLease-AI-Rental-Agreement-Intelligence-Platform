@@ -1,0 +1,81 @@
+@startuml UML_Activity_Diagram_AI_Pipeline
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam shadowing true
+skinparam defaultFontName Inter, Arial, sans-serif
+skinparam ActivityFontSize 12
+skinparam ActivityDiamondFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #334155
+skinparam ActivityBorderColor #1E293B
+skinparam ActivityBackgroundColor #F8FAFC
+
+title Activity Diagram - AI Agreement Intelligence & Analysis Pipeline
+
+|User (Tenant / Landlord)|
+start
+:Initiate AI Analysis Request\n(Summary, Risk Detection, Clause Explanation, or QA);
+
+|Backend API & Controller|
+:Authenticate JWT Token & verify authorization;
+:Check cached analysis in AgreementAnalysis collection;
+
+if (Analysis already cached?) then (yes)
+  :Retrieve cached result from Database;
+  |User (Tenant / Landlord)|
+  :Render analysis instantly;
+  stop
+else (no)
+  |Backend API & Controller|
+  :Fetch Agreement document metadata;
+  if (extractedText available in Agreement?) then (yes)
+    :Retrieve pre-extracted text;
+  else (no)
+    |DocumentService|
+    :Read file from disk storage;
+    if (File format?) then (PDF)
+      :Parse PDF using pdf-parse buffer extractor;
+    else (DOCX)
+      :Extract raw text using mammoth DOCX parser;
+    endif
+    :Normalize whitespace & sanitize text;
+    :Save extractedText back to Agreement model;
+  endif
+endif
+
+|AgentService / AIService|
+:Construct system prompt with legal context & guardrails;
+:Inject document text and user input into template;
+
+partition "Gemini Model Execution with Fallback" {
+  :Attempt inference with primary model\n(gemini-3.7-flash);
+  if (Primary call successful?) then (yes)
+    :Receive structured AI response;
+  else (no, timeout / quota / error)
+    :Log fallback trigger warning;
+    :Invoke fallback model\n(gemini-2.5-flash);
+    if (Fallback call successful?) then (yes)
+      :Receive structured AI response;
+    else (no)
+      :Format user-friendly error message;
+      |Backend API & Controller|
+      :Record failed event in AIUsage collection;
+      |User (Tenant / Landlord)|
+      :Display error alert with retry option;
+      stop
+    endif
+  endif
+}
+
+|Backend API & Controller|
+:Clean and validate markdown/JSON structure;
+:Persist result to AgreementAnalysis collection;
+:Log token usage, model name & status in AIUsage;
+:Assemble JSON response payload;
+
+|User (Tenant / Landlord)|
+:Display formatted legal analysis, risk warnings, or clause breakdown;
+stop
+@enduml
+

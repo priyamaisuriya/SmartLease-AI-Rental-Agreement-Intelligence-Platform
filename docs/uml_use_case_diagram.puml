@@ -1,0 +1,207 @@
+@startuml UML_Use_Case_Diagram_SmartLease
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 10
+skinparam shadowing true
+skinparam packageStyle rectangle
+
+skinparam actor {
+    BackgroundColor #E2E8F0
+    BorderColor #1E293B
+    FontName Inter, Arial, sans-serif
+    FontSize 12
+    FontStyle bold
+}
+
+skinparam usecase {
+    BackgroundColor #F8FAFC
+    BorderColor #2563EB
+    FontName Inter, Arial, sans-serif
+    FontSize 11
+    ArrowColor #334155
+    ArrowFontColor #475569
+    ArrowFontSize 10
+}
+
+skinparam package {
+    BackgroundColor #F1F5F9
+    BorderColor #94A3B8
+    FontName Inter, Arial, sans-serif
+    FontSize 13
+    FontStyle bold
+}
+
+title UML Use Case Diagram - SmartLease: AI Rental Agreement Intelligence Platform\n(Tenant, Landlord, and Admin Panels)
+
+left to right direction
+
+' ==============================================================================
+' ACTORS DEFINITION
+' ==============================================================================
+actor "Tenant\n(Renter)" as Tenant #DDF4FF
+actor "Landlord\n(Property Owner)" as Landlord #ECFDF5
+actor "System Admin" as Admin #FEF2F2
+actor "Google Gemini AI\n(External Service)" as AI #F5F3FF
+
+' ==============================================================================
+' SYSTEM BOUNDARY & USE CASES
+' ==============================================================================
+rectangle "SmartLease System Platform" {
+
+    ' --------------------------------------------------------------------------
+    ' COMMON & AUTHENTICATION SUBSYSTEM
+    ' --------------------------------------------------------------------------
+    package "Authentication & Profile Management" {
+        usecase "Register & Verify OTP" as UC_Register
+        usecase "Login & Authenticate (JWT)" as UC_Login
+        usecase "Manage User Profile" as UC_Profile
+        usecase "Receive Notifications" as UC_Notifications
+        usecase "Direct Messaging / Chat" as UC_Chat
+        usecase "Submit Feedback" as UC_Feedback
+    }
+
+    ' --------------------------------------------------------------------------
+    ' 1. TENANT PANEL USE CASES
+    ' --------------------------------------------------------------------------
+    package "Tenant Panel (Rental & AI Features)" {
+        usecase "Search & Filter Properties" as UC_SearchProp
+        usecase "View Property Details" as UC_ViewProp
+        usecase "Analyze Property Conditions with AI" as UC_AI_Conditions
+        usecase "Submit Rental Request" as UC_BookRental
+        usecase "Track Rental Status" as UC_TrackRental
+        usecase "Review & Accept Agreement" as UC_AcceptAgreement
+        usecase "Run AI Agreement Analysis" as UC_AI_Agreement
+        usecase "AI Clause Explanation" as UC_AI_Clause
+        usecase "AI Risk & Hidden Fee Detection" as UC_AI_Risk
+        usecase "Ask AI Document Questions" as UC_AI_QA
+        usecase "Process Mock Payment" as UC_Payment
+        usecase "Download Payment Invoice (PDF)" as UC_DownloadInvoice
+        usecase "View Rent Reminders & Mark Paid" as UC_TenantReminders
+    }
+
+    ' --------------------------------------------------------------------------
+    ' 2. LANDLORD PANEL USE CASES
+    ' --------------------------------------------------------------------------
+    package "Landlord Panel (Property & Agreement Management)" {
+        usecase "Create Property Listing" as UC_CreateProp
+        usecase "Manage Own Properties\n(Edit / Deactivate)" as UC_ManageProp
+        usecase "Review Rental Requests" as UC_ReviewRental
+        usecase "Accept / Reject Rental Request" as UC_ApproveReject
+        usecase "Upload Rental Agreement\n(PDF / DOCX)" as UC_UploadAgreement
+        usecase "Update / Terminate Agreement" as UC_ManageAgreement
+        usecase "Download Stored Agreement" as UC_DownloadAgreement
+        usecase "Create Rent Reminder" as UC_CreateReminder
+        usecase "Monitor Rent Reminders Dashboard" as UC_LandlordReminders
+        usecase "Verify Tenant Payment Status" as UC_VerifyPayment
+    }
+
+    ' --------------------------------------------------------------------------
+    ' 3. ADMIN PANEL USE CASES
+    ' --------------------------------------------------------------------------
+    package "Admin Panel (Governance & Platform Control)" {
+        usecase "View Admin KPI Dashboard" as UC_AdminDashboard
+        usecase "Manage Users (Activate/Deactivate)" as UC_ManageUsers
+        usecase "Manage Role Permissions (RBAC)" as UC_ManagePermissions
+        usecase "Oversee All Properties" as UC_AdminProperties
+        usecase "Oversee All Rental Bookings" as UC_AdminRentals
+        usecase "Audit Uploaded Agreements" as UC_AdminAgreements
+        usecase "Monitor AI Usage & Token Metrics" as UC_AI_Usage
+        usecase "View System Activity Audit Logs" as UC_AuditLogs
+        usecase "Review User Feedback" as UC_ReviewFeedback
+        usecase "Generate Platform Analytical Reports" as UC_Reports
+        usecase "Configure Platform Settings" as UC_PlatformSettings
+    }
+
+    ' --------------------------------------------------------------------------
+    ' INTERNAL SYSTEM & AI SERVICES
+    ' --------------------------------------------------------------------------
+    usecase "Extract Text from Document" as UC_ExtractText
+    usecase "Generate Automated Monthly Reminders" as UC_AutoReminders
+}
+
+' ==============================================================================
+' TENANT ASSOCIATIONS
+' ==============================================================================
+Tenant --> UC_Register
+Tenant --> UC_Login
+Tenant --> UC_Profile
+Tenant --> UC_Notifications
+Tenant --> UC_Chat
+Tenant --> UC_Feedback
+
+Tenant --> UC_SearchProp
+Tenant --> UC_ViewProp
+Tenant --> UC_AI_Conditions
+Tenant --> UC_BookRental
+Tenant --> UC_TrackRental
+Tenant --> UC_AcceptAgreement
+Tenant --> UC_AI_Agreement
+Tenant --> UC_Payment
+Tenant --> UC_DownloadInvoice
+Tenant --> UC_TenantReminders
+
+' ==============================================================================
+' LANDLORD ASSOCIATIONS
+' ==============================================================================
+Landlord --> UC_Register
+Landlord --> UC_Login
+Landlord --> UC_Profile
+Landlord --> UC_Notifications
+Landlord --> UC_Chat
+Landlord --> UC_Feedback
+
+Landlord --> UC_CreateProp
+Landlord --> UC_ManageProp
+Landlord --> UC_ReviewRental
+Landlord --> UC_ApproveReject
+Landlord --> UC_UploadAgreement
+Landlord --> UC_ManageAgreement
+Landlord --> UC_DownloadAgreement
+Landlord --> UC_CreateReminder
+Landlord --> UC_LandlordReminders
+Landlord --> UC_VerifyPayment
+
+' ==============================================================================
+' ADMIN ASSOCIATIONS
+' ==============================================================================
+Admin --> UC_Login
+Admin --> UC_AdminDashboard
+Admin --> UC_ManageUsers
+Admin --> UC_ManagePermissions
+Admin --> UC_AdminProperties
+Admin --> UC_AdminRentals
+Admin --> UC_AdminAgreements
+Admin --> UC_AI_Usage
+Admin --> UC_AuditLogs
+Admin --> UC_ReviewFeedback
+Admin --> UC_Reports
+Admin --> UC_PlatformSettings
+
+' ==============================================================================
+' AI EXTERNAL SERVICE ASSOCIATIONS
+' ==============================================================================
+UC_AI_Agreement ..> AI : <<service>>
+UC_AI_Conditions ..> AI : <<service>>
+
+' ==============================================================================
+' INCLUDE & EXTEND RELATIONSHIPS
+' ==============================================================================
+UC_BookRental ..> UC_Login : <<include>>
+UC_AcceptAgreement ..> UC_TrackRental : <<include>>
+UC_Payment ..> UC_AcceptAgreement : <<include>>
+UC_DownloadInvoice ..> UC_Payment : <<include>>
+
+UC_UploadAgreement ..> UC_ExtractText : <<include>>
+UC_AI_Agreement ..> UC_ExtractText : <<include>>
+
+UC_AI_Clause ..> UC_AI_Agreement : <<extend>>
+UC_AI_Risk ..> UC_AI_Agreement : <<extend>>
+UC_AI_QA ..> UC_AI_Agreement : <<extend>>
+
+UC_ApproveReject ..> UC_ReviewRental : <<extend>>
+
+' Background Automation
+UC_AutoReminders ..> UC_TenantReminders : <<triggers>>
+UC_AutoReminders ..> UC_LandlordReminders : <<triggers>>
+
+@enduml

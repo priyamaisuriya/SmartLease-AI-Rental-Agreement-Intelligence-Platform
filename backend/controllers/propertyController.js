@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Property = require('../models/Property');
 const Agreement = require('../models/Agreement');
 const User = require('../models/User');
@@ -1190,6 +1191,114 @@ const updatePropertyStatus = async (req, res) => {
 
 
 // ============================================================
+// TENANT — SAVED PROPERTIES (WISHLIST) & COMPARE
+// ============================================================
+
+const getSavedProperties = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id)
+            .select('savedProperties')
+            .populate({
+                path: 'savedProperties',
+                match: { status: { $in: ['available', 'rented'] } },
+                populate: { path: 'landlord', select: 'name phone' }
+            })
+            .lean();
+
+        const properties = (user?.savedProperties || []).filter(Boolean);
+        const savedIds = properties.map((p) => String(p._id));
+
+        return res.json({
+            savedIds,
+            properties
+        });
+    } catch (err) {
+        console.error('Get saved properties error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+const toggleSavedProperty = async (req, res) => {
+    try {
+        const { propertyId } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(propertyId)) {
+            return res.status(400).json({ message: 'Invalid property ID' });
+        }
+
+        const user = await User.findById(req.user.id).select('savedProperties');
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        const alreadySaved = (user.savedProperties || []).some(
+            (id) => String(id) === String(propertyId)
+        );
+
+        if (alreadySaved) {
+            user.savedProperties = user.savedProperties.filter(
+                (id) => String(id) !== String(propertyId)
+            );
+            await user.save();
+            return res.json({
+                saved: false,
+                savedIds: user.savedProperties.map(String),
+                message: 'Removed from saved properties'
+            });
+        }
+
+        const property = await Property.findById(propertyId).select('_id status');
+        if (!property || !['available', 'rented'].includes(property.status)) {
+            return res.status(404).json({ message: 'Property not found or unavailable' });
+        }
+
+        user.savedProperties = [...(user.savedProperties || []), property._id];
+        await user.save();
+
+        return res.json({
+            saved: true,
+            savedIds: user.savedProperties.map(String),
+            message: 'Saved to your wishlist'
+        });
+    } catch (err) {
+        console.error('Toggle saved property error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+const compareProperties = async (req, res) => {
+    try {
+        const rawIds = typeof req.query.ids === 'string' ? req.query.ids : '';
+        const ids = Array.from(
+            new Set(
+                rawIds
+                    .split(',')
+                    .map((id) => id.trim())
+                    .filter((id) => mongoose.Types.ObjectId.isValid(id))
+            )
+        ).slice(0, 3);
+
+        if (ids.length === 0) {
+            return res.json({ properties: [] });
+        }
+
+        const docs = await Property.find({
+            _id: { $in: ids },
+            status: { $in: ['available', 'rented'] }
+        })
+            .populate('landlord', 'name phone')
+            .lean();
+
+        const byId = new Map(docs.map((doc) => [String(doc._id), doc]));
+        const properties = ids.map((id) => byId.get(id)).filter(Boolean);
+
+        return res.json({ properties });
+    } catch (err) {
+        console.error('Compare properties error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// ============================================================
 // EXPORTS
 // ============================================================
 
@@ -1200,6 +1309,12 @@ module.exports = {
     getMyProperties,
 
     getAvailableProperties,
+
+    getSavedProperties,
+
+    toggleSavedProperty,
+
+    compareProperties,
 
     getPropertyById,
 

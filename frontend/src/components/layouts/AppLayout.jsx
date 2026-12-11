@@ -14,8 +14,11 @@ import {
   X,
   LogOut,
   FileSearch,
+  Heart,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { getCompareIds, subscribeCompareIds } from '../../utils/propertyCompare';
 
 const NAV_ITEMS = [
   {
@@ -28,6 +31,18 @@ const NAV_ITEMS = [
     id: '/properties',
     label: 'Find Properties',
     icon: Search,
+    section: 'Find & Rent',
+  },
+  {
+    id: '/saved',
+    label: 'Saved Properties',
+    icon: Heart,
+    section: 'Find & Rent',
+  },
+  {
+    id: '/compare',
+    label: 'Compare',
+    icon: ArrowLeftRight,
     section: 'Find & Rent',
   },
   {
@@ -104,6 +119,11 @@ const AppLayout = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [compareCount, setCompareCount] = useState(() => getCompareIds().length);
+
+  useEffect(() => {
+    return subscribeCompareIds((ids) => setCompareCount(ids.length));
+  }, []);
 
   const loadNotifications = async () => {
     try {
@@ -172,6 +192,9 @@ const AppLayout = () => {
   const navItemsWithBadge = NAV_ITEMS.map((item) => {
     if (item.id === '/messages' && unreadChatCount > 0) {
       return { ...item, badge: unreadChatCount > 9 ? '9+' : String(unreadChatCount) };
+    }
+    if (item.id === '/compare' && compareCount > 0) {
+      return { ...item, badge: String(compareCount) };
     }
     if (item.id === '/notifications' && unreadNotifCount > 0) {
       return { ...item, badge: unreadNotifCount > 99 ? '99+' : String(unreadNotifCount) };
